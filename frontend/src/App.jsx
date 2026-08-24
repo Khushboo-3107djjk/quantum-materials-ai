@@ -104,14 +104,10 @@ const AppLayout = () => {
 };
 
 function App() {
-  const [showIntro, setShowIntro] = useState(() => {
-    // Check if we've already shown the intro in this session
-    return !sessionStorage.getItem('introPlayed');
-  });
+  const [showIntro, setShowIntro] = useState(true);
 
   const handleIntroComplete = () => {
     setShowIntro(false);
-    sessionStorage.setItem('introPlayed', 'true');
   };
 
   return (

@@ -6,9 +6,9 @@ const Footer = () => {
     <footer className="bg-[#0B0F19] text-[#8C8CA1] py-12 px-8 w-full mt-auto print:hidden border-t border-[#1C184B]">
       <div className="max-w-[1400px] mx-auto flex flex-wrap justify-between gap-10 lg:gap-16">
         
-        {/* Product Column */}
-        <div className="flex flex-col gap-3 min-w-[140px]">
-          <h4 className="text-white font-semibold mb-2">Product</h4>
+        {/* Workspace Column */}
+        <div className="flex flex-col gap-2 min-w-[140px]">
+          <h4 className="text-white font-semibold mb-2">Workspace</h4>
           <Link to="/dashboard" className="text-[14px] hover:text-white transition-colors">Dashboard</Link>
           <Link to="/datasets" className="text-[14px] hover:text-white transition-colors">Datasets</Link>
           <Link to="/experiments" className="text-[14px] hover:text-white transition-colors">Experiments</Link>

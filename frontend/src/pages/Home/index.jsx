@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Landmark, Users } from 'lucide-react';
+import { api } from '../../services/api';
+import { clearAuth } from '../../utils/auth';
 
 /* ─── Global keyframe styles injected once ───────────────────── */
 const STYLES = `
@@ -373,12 +375,29 @@ const DashboardPreview = () => (
 /* ─── Main Home Component ───────────────────────────────────── */
 const Home = () => {
   const [visible, setVisible] = useState(false);
+  const [user, setUser] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     // Trigger stagger animation shortly after mount
     const t = setTimeout(() => setVisible(true), 80);
+    
+    // Check if user is logged in
+    api.fetchMe()
+      .then((data) => {
+        setUser(data);
+      })
+      .catch((err) => {
+        console.log("Not logged in");
+      });
+
     return () => clearTimeout(t);
   }, []);
+
+  const handleLogout = () => {
+    clearAuth();
+    setUser(null);
+  };
 
   const fadeUpStyle = (delay) => ({
     opacity: visible ? 1 : 0,
@@ -411,23 +430,55 @@ const Home = () => {
           zIndex: 100,
         }}>
           <nav style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <Link to="/login" style={{
-              padding:'8px 18px', fontSize:14, fontWeight:500,
-              color:'#374151', textDecoration:'none', borderRadius:8,
-            }}
-              onMouseEnter={e => e.target.style.background='rgba(99,102,241,0.07)'}
-              onMouseLeave={e => e.target.style.background='transparent'}
-            >
-              Log In
-            </Link>
-            <Link to="/signup" className="signup-btn" style={{
-              padding:'8px 22px', fontSize:14, fontWeight:600,
-              color:'white', textDecoration:'none', borderRadius:8,
-              background:'linear-gradient(135deg,#6366f1,#4f46e5)',
-              display:'inline-block',
-            }}>
-              Sign Up
-            </Link>
+            {user ? (
+              <>
+                <span style={{
+                  padding:'8px 18px', fontSize:14, fontWeight:600,
+                  color:'#111827', display: 'flex', alignItems: 'center'
+                }}>
+                  Welcome, {user.username || user.email || 'User'}
+                </span>
+                <Link to="/dashboard" style={{
+                  padding:'8px 18px', fontSize:14, fontWeight:500,
+                  color:'#374151', textDecoration:'none', borderRadius:8,
+                }}
+                  onMouseEnter={e => e.target.style.background='rgba(99,102,241,0.07)'}
+                  onMouseLeave={e => e.target.style.background='transparent'}
+                >
+                  Dashboard
+                </Link>
+                <button onClick={handleLogout} style={{
+                  padding:'8px 18px', fontSize:14, fontWeight:500,
+                  color:'#dc2626', textDecoration:'none', borderRadius:8,
+                  background: 'transparent', border: 'none', cursor: 'pointer'
+                }}
+                  onMouseEnter={e => e.target.style.background='rgba(220,38,38,0.07)'}
+                  onMouseLeave={e => e.target.style.background='transparent'}
+                >
+                  Log Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" style={{
+                  padding:'8px 18px', fontSize:14, fontWeight:500,
+                  color:'#374151', textDecoration:'none', borderRadius:8,
+                }}
+                  onMouseEnter={e => e.target.style.background='rgba(99,102,241,0.07)'}
+                  onMouseLeave={e => e.target.style.background='transparent'}
+                >
+                  Log In
+                </Link>
+                <Link to="/signup" className="signup-btn" style={{
+                  padding:'8px 22px', fontSize:14, fontWeight:600,
+                  color:'white', textDecoration:'none', borderRadius:8,
+                  background:'linear-gradient(135deg,#6366f1,#4f46e5)',
+                  display:'inline-block',
+                }}>
+                  Sign Up
+                </Link>
+              </>
+            )}
           </nav>
         </header>
 
@@ -586,7 +637,7 @@ const Home = () => {
             padding: '40px 50px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
+            justifyContent: 'center',
             gap: 32,
             overflow: 'hidden',
             position: 'relative',
@@ -606,41 +657,31 @@ const Home = () => {
               animation:'drift2 11s ease-in-out 2s infinite',
             }}/>
 
-            <div style={{ maxWidth:400, position:'relative', zIndex:1 }}>
+            <div style={{ maxWidth: 900, width: '100%', position:'relative', zIndex:1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <h2 style={{
-                margin:'0 0 20px', fontSize:22, fontWeight:700,
-                color:'white', lineHeight:1.2, letterSpacing:'-0.01em',
+                margin:'0 0 40px', fontSize:26, fontWeight:700,
+                color:'white', lineHeight:1.2, letterSpacing:'-0.01em', textAlign: 'center'
               }}>
                 Supported by
               </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <img src="/NQM.png" alt="NQM" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
-                  </div>
-                  <span style={{ color: 'white', fontSize: 16, fontWeight: 600 }}>National Quantum Mission</span>
+              
+              <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: '80px' }}>
+                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+                  <img src="/NQM.png" alt="NQM" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e3a5f', fontWeight: 'bold', fontSize: 12, textAlign: 'center', lineHeight: 1 }}>QMD</div>
-                  <span style={{ color: 'white', fontSize: 16, fontWeight: 600 }}>Quantum Materials and Devices (QMD)</span>
+                
+                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e3a5f', fontWeight: 'bold', fontSize: 28, textAlign: 'center', lineHeight: 1, boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+                  QMD
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <img src="/DST.png" alt="DST" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }} />
-                  </div>
-                  <span style={{ color: 'white', fontSize: 16, fontWeight: 600 }}>DST</span>
+                
+                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+                  <img src="/DST.png" alt="DST" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '12px' }} />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <img src="/IIT.png" alt="IIT Bombay" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
-                  </div>
-                  <span style={{ color: 'white', fontSize: 16, fontWeight: 600 }}>IIT Bombay</span>
+                
+                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+                  <img src="/IIT.png" alt="IIT Bombay" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
                 </div>
               </div>
-            </div>
-
-            <div style={{ position:'relative', zIndex:1, flexShrink:0 }}>
-              <DashboardPreview />
             </div>
           </div>
         </section>
@@ -677,23 +718,6 @@ const Home = () => {
               <p style={{ margin: 0, fontSize: '14px', color: '#475569' }}>Indian Institute of Technology Bombay</p>
             </div>
 
-            <div>
-              <h4 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: 600, color: '#6366f1' }}>Research in</h4>
-              <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: '#475569' }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1' }}></div>
-                  Quantum Materials
-                </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: '#475569' }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1' }}></div>
-                  Computational Chemistry
-                </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: '#475569' }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1' }}></div>
-                  AI-driven Materials Discovery
-                </li>
-              </ul>
-            </div>
           </div>
 
           {/* Development Team Card */}

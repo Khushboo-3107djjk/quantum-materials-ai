@@ -1,83 +1,155 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const text1 = "Intelligence Beyond Limits";
+const text2 = "Where Quantum Computing";
+const text3 = "Meets Artificial Intelligence";
+
 const IntroAnimation = ({ onComplete }) => {
-  const [phase, setPhase] = useState('point'); 
+  const [phase, setPhase] = useState('initial'); 
 
   useEffect(() => {
-    // 0-1.5s: Tiny glowing point (phase 'point')
-    const t1 = setTimeout(() => setPhase('text'), 1500);
-    // 1.5-3.5s: Pulse and text fade in (phase 'text')
-    const t2 = setTimeout(() => setPhase('expand'), 3500);
-    // 3.5-4.5s: Ripple expands (phase 'expand')
-    const t3 = setTimeout(() => {
+    // 0-0.3s: Show orb
+    const t1 = setTimeout(() => setPhase('text'), 300);
+    // 0.3-2s: Text is shown and reads out
+    const t2 = setTimeout(() => setPhase('expand'), 2000);
+    // 2-3s: Orb scales up massively
+    const t3 = setTimeout(() => setPhase('fade'), 3000);
+    // 3-3.5s: The dark inside of the orb dissolves to reveal the dashboard
+    const t4 = setTimeout(() => {
       setPhase('done');
       onComplete();
-    }, 4500);
+    }, 3500);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
+      clearTimeout(t4);
     };
   }, [onComplete]);
 
   if (phase === 'done') return null;
 
   return (
-    <motion.div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-50 overflow-hidden"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: phase === 'expand' ? 0 : 1 }}
-      transition={{ duration: 1, delay: 0.2 }}
-    >
-      {/* Expanding Ripple / Orb */}
-      <motion.div
-        className="absolute rounded-full bg-slate-200/50"
-        style={{
-          boxShadow: '0 0 40px rgba(148, 163, 184, 0.4)',
-        }}
-        initial={{ width: 0, height: 0, opacity: 0 }}
-        animate={{
-          width: phase === 'point' ? 12 : phase === 'text' ? 16 : 4000,
-          height: phase === 'point' ? 12 : phase === 'text' ? 16 : 4000,
-          opacity: phase === 'expand' ? 0 : 1,
-        }}
-        transition={{
-          width: { 
-            duration: phase === 'expand' ? 1.2 : 1.5, 
-            ease: phase === 'expand' ? [0.7, 0, 0.3, 1] : 'easeInOut' 
-          },
-          height: { 
-            duration: phase === 'expand' ? 1.2 : 1.5, 
-            ease: phase === 'expand' ? [0.7, 0, 0.3, 1] : 'easeInOut' 
-          },
-          opacity: { duration: phase === 'expand' ? 1 : 1.5 },
-        }}
-      />
+    <>
+      <style>{`
+        .intro-container {
+          position: fixed;
+          top: 0; left: 0;
+          width: 100vw;
+          height: 100vh;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background: #a3afba; /* Matches the exact background color of the new uploaded image */
+          overflow: hidden;
+          z-index: 9999;
+          transition: opacity 1s ease;
+        }
 
-      {/* Text Content */}
-      <div className="relative z-10 flex flex-col items-center text-center px-4">
-        <AnimatePresence>
-          {phase === 'text' && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 1.05, filter: 'blur(4px)' }}
-              transition={{ duration: 1.2, ease: "easeOut" }}
-              className="flex flex-col items-center"
-            >
-              <h1 className="text-3xl md:text-5xl font-light tracking-tight text-slate-800 mb-4">
-                Accelerating 2D Material Discovery
-              </h1>
-              <p className="text-base md:text-lg text-slate-500 font-medium tracking-wide">
-                AI-guided experiments for high-quality WS₂
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        .intro-container.fade-out {
+          opacity: 0;
+        }
+
+        .orb-wrapper {
+          position: absolute;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .orb-wrapper.expand {
+          transform: scale(50); /* Massive zoom to go inside the orb */
+        }
+
+        .fluid-orb {
+          position: relative;
+          width: 550px;
+          height: 550px;
+          background-image: url('/orb-ref.png');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          /* Softly mask out the edges of the image so there is no hard border crop */
+          -webkit-mask-image: radial-gradient(circle at center, black 55%, transparent 68%);
+          mask-image: radial-gradient(circle at center, black 55%, transparent 68%);
+          
+          /* Organic morphing animation applied via scale and rotate rather than border-radius to avoid sharp clipping */
+          animation: morphAndPulse 8s ease-in-out infinite alternate;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+
+        @keyframes morphAndPulse {
+          0% {
+            transform: scale(1) rotate(0deg);
+          }
+          50% {
+            transform: scale(1.03) scaleX(0.97) rotate(2deg);
+          }
+          100% {
+            transform: scale(1) scaleY(0.97) rotate(-2deg);
+          }
+        }
+
+        .text-glow {
+          text-shadow: 0px 4px 15px rgba(0, 0, 0, 1), 0px 0px 25px rgba(0,0,0,0.8);
+        }
+      `}</style>
+
+      <div className={`intro-container ${phase === 'fade' ? 'fade-out' : ''}`}>
+        {/* We scale the wrapper, not the container, so we zoom INTO the orb */}
+        <div className={`orb-wrapper ${phase === 'expand' || phase === 'fade' ? 'expand' : ''}`}>
+          <div className="fluid-orb"></div>
+        </div>
+
+        <div className="absolute z-[2] flex flex-col items-center text-center px-6 w-full">
+          <AnimatePresence>
+            {phase === 'text' && (
+              <motion.div
+                initial="hidden"
+                animate="visible"
+                exit={{ opacity: 0, filter: 'blur(10px)', scale: 1.1 }}
+                transition={{ duration: 0.8 }}
+                variants={{
+                  hidden: { opacity: 1 },
+                  visible: {
+                    opacity: 1,
+                    transition: { staggerChildren: 0.04 }
+                  }
+                }}
+                className="text-3xl md:text-5xl font-bold text-white text-glow text-center leading-[1.3]"
+              >
+                <div>
+                  {text1.split("").map((char, i) => (
+                    <motion.span key={`s1-${i}`} variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}>
+                      {char}
+                    </motion.span>
+                  ))}
+                </div>
+                <div className="mt-2">
+                  {text2.split("").map((char, i) => (
+                    <motion.span key={`s2-${i}`} variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}>
+                      {char}
+                    </motion.span>
+                  ))}
+                </div>
+                <div>
+                  {text3.split("").map((char, i) => (
+                    <motion.span key={`s3-${i}`} variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}>
+                      {char}
+                    </motion.span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
-    </motion.div>
+    </>
   );
 };
 
