@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/geist@1.0.3/dist/fonts/geist-sans/style.css">
   </head>
   <body class="bg-slate-50 text-slate-900 min-h-screen">
+    <div id="error-log" style="color: red; position: fixed; z-index: 999999; background: white; white-space: pre-wrap;"></div>
+    <script>
+      window.addEventListener('error', function(e) {
+        document.getElementById('error-log').innerText += e.message + '\n' + (e.error && e.error.stack ? e.error.stack : '') + '\n';
+      });
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

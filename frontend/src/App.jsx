@@ -20,6 +20,7 @@ import VerifyEmail from './pages/VerifyEmail';
 import ResetPassword from './pages/ResetPassword';
 import Docs from './pages/Docs';
 import Support from './pages/Support';
+import IntroAnimation from './components/IntroAnimation';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -103,8 +104,19 @@ const AppLayout = () => {
 };
 
 function App() {
+  const [showIntro, setShowIntro] = useState(() => {
+    // Check if we've already shown the intro in this session
+    return !sessionStorage.getItem('introPlayed');
+  });
+
+  const handleIntroComplete = () => {
+    setShowIntro(false);
+    sessionStorage.setItem('introPlayed', 'true');
+  };
+
   return (
     <Router>
+      {showIntro && <IntroAnimation onComplete={handleIntroComplete} />}
       <AppLayout />
     </Router>
   );
