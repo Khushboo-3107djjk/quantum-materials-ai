@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { UploadCloud, FileSpreadsheet, Lock, CheckCircle2, ChevronRight, BarChart2, Check, ArrowRight, PieChart, Info, Thermometer, Clock, Wind, Gauge, FlaskConical, Copy, Trash2, ChevronDown, Activity, List, FileText, Layers, Users, Shield, AlertCircle, ExternalLink, Zap } from 'lucide-react';
+import { UploadCloud, FileSpreadsheet, Lock, CheckCircle2, CheckCircle, ChevronRight, BarChart2, Check, ArrowRight, PieChart, Info, Thermometer, Clock, Wind, Gauge, FlaskConical, Copy, Trash2, ChevronDown, Activity, List, FileText, Layers, Users, Shield, AlertCircle, ExternalLink, Zap, Download } from 'lucide-react';
 import MapColumns from './MapColumns';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, Legend } from 'recharts';
@@ -44,8 +44,8 @@ const Upload = () => {
           setConstantsSchema(varsRes.constants);
           const initialConstants = {};
           varsRes.constants.forEach(c => {
-            if (c.type === 'categorical' && c.options && c.options.length > 0) {
-              initialConstants[c.name] = c.options[0];
+            if (c.type === 'categorical') {
+              initialConstants[c.name] = "NA";
             } else if (c.type === 'numeric') {
               initialConstants[c.name] = 0;
             }
@@ -77,6 +77,7 @@ const Upload = () => {
   
   const [isLocking, setIsLocking] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
+  const [isTraining, setIsTraining] = useState(false);
   const [lockError, setLockError] = useState(null);
   const [confirmedExpIds, setConfirmedExpIds] = useState(new Set());
   const [showFinalLockModal, setShowFinalLockModal] = useState(false);
@@ -376,6 +377,27 @@ const Upload = () => {
     setConfirmedExpIds(new Set(allIds));
   };
 
+  const startPollingDataset = (dsId) => {
+    setIsTraining(true);
+    const interval = setInterval(async () => {
+      try {
+        const data = await api.getDataset(dsId);
+        if (data.training_status === 'ready') {
+          clearInterval(interval);
+          setSearchSpace(data.search_space || []);
+          setVariableRanges(data.variable_ranges || {});
+          setIsTraining(false);
+        } else if (data.training_status === 'error') {
+          clearInterval(interval);
+          setIsTraining(false);
+          setLockError("Background model training failed.");
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }, 2000);
+  };
+
   const handleLockDataset = async () => {
     setIsLocking(true);
     setLockError(null);
@@ -405,14 +427,9 @@ const Upload = () => {
         setDatasetObjectId(response.inserted_id);
         await api.lockDataset(response.inserted_id);
         await api.activateDataset(response.inserted_id); // Auto-activate newly uploaded dataset
-      }
-
-      // Store search space and variable ranges
-      if (response.search_space) {
-        setSearchSpace(response.search_space);
-      }
-      if (response.variable_ranges) {
-        setVariableRanges(response.variable_ranges);
+        
+        // Start polling for background training completion
+        startPollingDataset(response.inserted_id);
       }
 
       setIsLocked(true);
@@ -445,7 +462,7 @@ const Upload = () => {
     const isStep2Complete = columnMapping['PL_FWHM'] && optimizationVariables.length === 4;
 
     return (
-      <div className="w-[280px] flex-shrink-0 pr-6 border-r border-slate-100 hidden md:block">
+      <div className="w-[280px] flex-shrink-0 pr-6 border-r border-slate-100 hidden lg:block">
         <h2 className="text-lg font-bold text-slate-900 mb-8">Dataset Upload</h2>
         
         <div className="space-y-6 relative mb-12">
@@ -512,19 +529,33 @@ const Upload = () => {
     <div className="p-8 max-w-7xl mx-auto min-h-full">
       {isLocked ? (
         <div className="max-w-4xl mx-auto bg-white rounded-3xl p-12 shadow-sm border border-slate-200 text-center mt-10 animate-fade-in">
-          <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <CheckCircle2 className="w-10 h-10 text-green-600" />
-          </div>
-          <h2 className="text-3xl font-bold text-slate-900 mb-2">Dataset Registered Successfully!</h2>
-          <p className="text-slate-500 mb-8 max-w-lg mx-auto">
-            Your dataset has been locked and the virtual search space has been generated. You can download the virtual space or proceed to the BO Loop.
-          </p>
+                <div className="bg-emerald-50 rounded-xl p-8 text-center flex flex-col items-center">
+                  <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-4">
+                    <CheckCircle className="w-8 h-8 text-emerald-600" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Dataset Successfully Created!</h3>
+                  <p className="text-slate-600 mb-6">
+                    {isTraining 
+                      ? "Your dataset has been locked. The Gaussian Process model is training in the background..." 
+                      : "Your dataset is now locked and the optimization engine is initialized."}
+                  </p>
+                  
+                  {isTraining && (
+                    <div className="flex flex-col items-center mb-6">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mb-2"></div>
+                      <span className="text-sm font-medium text-emerald-600">Training BO Engine...</span>
+                    </div>
+                  )}
+                  {!isTraining && searchSpace.length === 0 && (
+                     <div className="text-emerald-700 mt-4">Initialization complete!</div>
+                  )}
+                </div>
 
           {/* Virtual Space Summary */}
-          {searchSpace.length > 0 && (
+          {!isTraining && searchSpace.length > 0 && (
             <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6 mb-8 border border-indigo-100 text-left">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
+                <div className="flex items-center gap-3 w-full sm:w-auto">
                   <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
                     <Layers className="w-5 h-5 text-indigo-600" />
                   </div>
@@ -533,22 +564,21 @@ const Upload = () => {
                     <p className="text-sm text-slate-500">{searchSpace.length} candidate experiments generated</p>
                   </div>
                 </div>
-                <button
+                <button 
                   onClick={downloadSearchSpace}
-                  className="flex items-center gap-2 px-4 py-2 bg-white border border-indigo-200 rounded-lg text-indigo-700 font-semibold hover:bg-indigo-50 transition-colors text-sm"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-white border border-indigo-200 text-indigo-700 rounded-lg text-sm font-bold hover:bg-indigo-50 transition"
                 >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  Download Excel
+                  <Download className="w-4 h-4" /> Download Excel
                 </button>
               </div>
 
               {/* Variable Ranges */}
               {Object.keys(variableRanges).length > 0 && (
-                <div className="grid grid-cols-4 gap-4 mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
                   {Object.entries(variableRanges).map(([varName, [min, max]]) => (
-                    <div key={varName} className="bg-white/80 rounded-lg p-3 border border-indigo-100">
-                      <p className="text-xs font-bold text-slate-500 mb-1">{varName}</p>
-                      <p className="text-sm font-semibold text-indigo-700">{min.toFixed(1)} - {max.toFixed(1)}</p>
+                    <div key={varName} className="bg-white/80 rounded-lg p-3 border border-indigo-100 overflow-hidden">
+                      <p className="text-xs font-bold text-slate-500 mb-1 break-words">{varName}</p>
+                      <p className="text-sm font-semibold text-indigo-700 break-words">{min.toFixed(1)} - {max.toFixed(1)}</p>
                     </div>
                   ))}
                 </div>
@@ -556,7 +586,7 @@ const Upload = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-8 text-left mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left mb-8">
             <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
               <h3 className="font-bold text-slate-900 mb-4">Dataset Summary</h3>
               <div className="space-y-3 text-sm">
@@ -592,17 +622,21 @@ const Upload = () => {
             <button onClick={() => navigate('/datasets')} className="px-8 py-3 border border-slate-200 bg-white text-slate-700 rounded-xl font-medium hover:bg-slate-50 transition-all">
               View Datasets
             </button>
-            <button onClick={() => navigate('/optimization')} className="bg-[#4C3BDE] hover:bg-[#3D2EB0] text-white px-8 py-3 rounded-xl font-medium transition-all shadow-sm flex items-center justify-center space-x-2">
+            <button 
+              onClick={() => navigate('/optimization')} 
+              disabled={isTraining}
+              className="bg-[#4C3BDE] hover:bg-[#3D2EB0] disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-8 py-3 rounded-xl font-medium transition-all shadow-sm flex items-center justify-center space-x-2"
+            >
               <span>Go to BO Loop</span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 flex min-h-[600px] relative">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-8 flex flex-col lg:flex-row min-h-[600px] relative">
           <StepsSidebar />
           
-          <div className="flex-1 md:pl-10 flex flex-col h-full min-h-[500px]">
+          <div className="flex-1 lg:pl-10 flex flex-col h-full min-h-[500px]">
             {step === 1 && (
               <div className="animate-fade-in flex-1 flex flex-col">
                 <div className="mb-8">
@@ -611,7 +645,7 @@ const Upload = () => {
                 </div>
                 
                 <div className="flex flex-col lg:flex-row gap-8 flex-1">
-                  <div className="flex-1">
+                  <div className="flex-1 w-full">
                     <div 
                       className={`border-[1.5px] border-dashed rounded-xl p-10 flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
                         dragActive ? 'border-[#4C3BDE] bg-[#F4F0FF]' : 'border-slate-200 bg-white hover:bg-slate-50'
@@ -641,7 +675,7 @@ const Upload = () => {
                     )}
                   </div>
 
-                  <div className="w-72 flex-shrink-0">
+                  <div className="w-full lg:w-72 flex-shrink-0">
                     <div className="bg-white rounded-xl border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)] p-6 flex flex-col h-full">
                       <h3 className="font-bold text-slate-900 mb-6 text-[14px]">Template Preview</h3>
                       <div className="space-y-5 text-sm flex-1">
@@ -690,8 +724,8 @@ const Upload = () => {
                   </p>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                  <div className="col-span-1 md:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                  <div className="col-span-1 lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
                     <div className="flex items-center gap-2 mb-6 text-indigo-600">
                       <FileText className="w-5 h-5" />
                       <h3 className="text-[15px] font-bold text-slate-900">Dataset Details</h3>
@@ -739,7 +773,7 @@ const Upload = () => {
                     {/* Categorical Constants */}
                     <div className="mb-8">
                       <h4 className="font-bold text-slate-900 mb-4 text-[13px]">Categorical Constants</h4>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {constantsSchema.filter(c => c.type === 'categorical').map(c => (
                           <div key={c.name}>
                             <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 mb-1.5">
@@ -747,17 +781,12 @@ const Upload = () => {
                               <Info className="w-3 h-3 text-slate-400" />
                             </label>
                             <div className="relative">
-                              <select
-                                value={boConstants[c.name] || ''}
-                                onChange={(e) => updateBoConstant(c.name, e.target.value)}
-                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#4C3BDE] focus:ring-1 focus:ring-[#4C3BDE] text-[12px] text-slate-800 bg-white hover:bg-slate-50 transition-colors appearance-none"
-                              >
-                                {c.options?.map(opt => (
-                                  <option key={opt} value={opt}>{opt}</option>
-                                ))}
-                                <option value="Other">Other...</option>
-                              </select>
-                              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <input
+                                type="text"
+                                value="NA"
+                                readOnly
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-[12px] text-slate-400 bg-slate-50 cursor-not-allowed"
+                              />
                             </div>
                             {boConstants[c.name] === 'Other' && (
                               <div className="mt-3 animate-fade-in">
@@ -781,7 +810,7 @@ const Upload = () => {
                     {/* Numerical Constants */}
                     <div className="mb-6">
                       <h4 className="font-bold text-slate-900 mb-4 text-[13px]">Numerical Constants</h4>
-                      <div className="grid grid-cols-3 md:grid-cols-5 gap-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                         {constantsSchema.filter(c => c.type === 'numeric').map(c => (
                           <div key={c.name}>
                             <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 mb-1.5">
@@ -809,14 +838,14 @@ const Upload = () => {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between mt-auto pb-4">
+                <div className="flex flex-col sm:flex-row items-center justify-between mt-auto pb-4 gap-4">
                   <button 
                     onClick={() => setStep(2)}
-                    className="px-6 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-lg font-bold hover:bg-slate-50 transition-all shadow-sm text-[13px] flex items-center gap-2"
+                    className="px-6 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-lg font-bold hover:bg-slate-50 transition-all shadow-sm text-[13px] flex items-center justify-center gap-2 w-full sm:w-auto"
                   >
                     Back to Selection
                   </button>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                     <button 
                       onClick={() => {
                         const drafts = JSON.parse(localStorage.getItem('draftDatasets') || '[]');
@@ -827,7 +856,7 @@ const Upload = () => {
                         }
                         alert("Draft saved successfully! You can resume it from the Datasets page later.");
                       }}
-                      className="px-6 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-lg font-bold hover:bg-slate-50 transition-all shadow-sm text-[13px]"
+                      className="px-6 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-lg font-bold hover:bg-slate-50 transition-all shadow-sm text-[13px] w-full sm:w-auto"
                     >
                       Save Draft
                     </button>
@@ -846,7 +875,7 @@ const Upload = () => {
                         }
                         setStep(4);
                       }}
-                      className="px-6 py-2.5 bg-[#1d4ed8] text-white rounded-lg font-bold hover:bg-[#1e40af] transition-all shadow-md text-[13px] flex items-center space-x-2"
+                      className="px-6 py-2.5 bg-[#1d4ed8] text-white rounded-lg font-bold hover:bg-[#1e40af] transition-all shadow-md text-[13px] flex items-center justify-center space-x-2 w-full sm:w-auto"
                     >
                       <span>Continue to Review</span>
                       <ArrowRight className="w-4 h-4" />
@@ -857,9 +886,9 @@ const Upload = () => {
             )}
 
             {step === 4 && (
-              <div className="animate-fade-in flex gap-6 h-full bg-white relative">
+              <div className="animate-fade-in flex flex-col lg:flex-row gap-6 h-full bg-white relative">
                 {/* Left Sidebar */}
-                <div className="w-[280px] flex-shrink-0 flex flex-col gap-4">
+                <div className="w-full lg:w-[280px] flex-shrink-0 flex flex-col gap-4">
                   <div className="bg-slate-50/50 rounded-xl p-5 border border-slate-100 shadow-sm flex flex-col h-full">
                     <div className="flex items-center gap-2 text-indigo-600 mb-6">
                       <FileText className="w-4 h-4" />
@@ -915,13 +944,13 @@ const Upload = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 mb-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                     <div className="p-4 rounded-xl border border-slate-100 flex items-center justify-between shadow-sm">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-indigo-50 rounded-lg text-indigo-500"><Layers className="w-4 h-4" /></div>
-                        <div>
+                      <div className="flex items-center gap-3 w-full">
+                        <div className="p-2 bg-indigo-50 rounded-lg text-indigo-500 shrink-0"><Layers className="w-4 h-4" /></div>
+                        <div className="min-w-0">
                           <p className="text-[11px] font-bold text-slate-500">Dataset ID</p>
-                          <p className="font-bold text-indigo-600">{datasetId || 'DS_NEW'}</p>
+                          <p className="font-bold text-indigo-600 truncate">{datasetId || 'DS_NEW'}</p>
                         </div>
                       </div>
                     </div>
@@ -960,10 +989,10 @@ const Upload = () => {
                   
                   <div className="flex-1"></div>
 
-                  <div className="flex justify-between items-center mt-auto">
+                  <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-auto">
                     <button 
                       onClick={() => setStep(2)}
-                      className="px-8 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-all text-[13px] shadow-sm"
+                      className="px-8 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-all text-[13px] shadow-sm w-full sm:w-auto"
                     >
                       Back
                     </button>
@@ -996,6 +1025,11 @@ const Upload = () => {
                        <h3 className="text-[16px] font-bold text-slate-900 mb-1.5">Lock Dataset</h3>
                        <p className="text-slate-600 text-[13px] mb-1.5 leading-relaxed font-medium">Are you sure you want to lock this dataset?</p>
                        <p className="text-slate-600 text-[13px] mb-5 leading-relaxed font-medium">Once locked, the uploaded data cannot be modified.</p>
+                       {lockError && (
+                          <div className="bg-red-50 text-red-600 px-3 py-2 rounded-lg mb-4 border border-red-200 text-xs font-medium">
+                            {lockError}
+                          </div>
+                        )}
                        <div className="flex space-x-3">
                           <button 
                             onClick={() => {
@@ -1008,7 +1042,6 @@ const Upload = () => {
                           </button>
                           <button 
                             onClick={() => {
-                              setShowFinalLockModal(false);
                               handleLockDataset();
                             }}
                             disabled={isLocking}

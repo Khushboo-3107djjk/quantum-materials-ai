@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { API_BASE } from '../../config/api';
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
@@ -19,7 +20,7 @@ const VerifyEmail = () => {
       }
 
       try {
-        const response = await fetch('http://localhost:8000/api/users/verify-email', {
+        const response = await fetch(`${API_BASE}/api/users/verify-email`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -49,8 +50,8 @@ const VerifyEmail = () => {
   }, [searchParams, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-8">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-10 text-center">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 sm:p-8">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-6 sm:p-10 text-center">
         {status === 'loading' && (
           <div className="py-8">
             <Loader2 className="w-16 h-16 text-indigo-600 mx-auto mb-4 animate-spin" />

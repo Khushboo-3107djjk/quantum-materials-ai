@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useNavigate } from 'react-router-dom';
 import { api } from './services/api';
+import { saveAuth, clearAuth } from './utils/auth';
 import Sidebar from './components/Sidebar';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
+import Header from './components/Header';
+import Footer from './components/Footer';
 import Upload from './pages/Upload';
 import Optimization from './pages/Optimization';
 import Experiments from './pages/Experiments';
@@ -17,6 +20,8 @@ import Settings from './pages/Settings';
 import VerifyEmail from './pages/VerifyEmail';
 import ResetPassword from './pages/ResetPassword';
 import Docs from './pages/Docs';
+import Support from './pages/Support';
+import IntroAnimation from './components/IntroAnimation';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -26,11 +31,13 @@ const ProtectedRoute = ({ children }) => {
   useEffect(() => {
     let isMounted = true;
     
-    api.fetchMe()
-      .then(() => {
+    api.fetchMe({ skipAuthRedirect: true })
+      .then((user) => {
+        if (user) saveAuth({ user });
         if (isMounted) setIsAuthenticated(true);
       })
       .catch(() => {
+        clearAuth();
         if (isMounted) setIsAuthenticated(false);
       });
       
@@ -58,13 +65,16 @@ const AppLayout = () => {
 
   if (isAuthPage) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-        <Routes>
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-        </Routes>
+      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
+        <div className="flex-1 flex flex-col">
+          <Routes>
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+          </Routes>
+        </div>
+        <Footer />
       </div>
     );
   }
@@ -72,8 +82,10 @@ const AppLayout = () => {
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900 flex font-sans print:bg-white print:block">
       <Sidebar />
-      <main className={`flex-1 overflow-y-auto bg-[#F5F6FA] ${location.pathname === '/' ? 'p-0' : 'p-8 pt-12 lg:p-10 lg:pt-14'} print:bg-white print:p-0 print:m-0 print:overflow-visible`}>
-        <Routes>
+      <main className={`flex-1 min-w-0 overflow-y-auto bg-[#F5F6FA] ${location.pathname === '/' ? 'p-0' : 'p-0 lg:p-0'} print:bg-white print:p-0 print:m-0 print:overflow-visible flex flex-col`}>
+        {location.pathname !== '/' && !isAuthPage && <Header />}
+        <div className={`flex-1 ${location.pathname === '/' ? '' : 'p-4 pt-4 sm:p-8 sm:pt-6 lg:p-10 lg:pt-6'}`}>
+          <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/datasets" element={<ProtectedRoute><Datasets /></ProtectedRoute>} />
@@ -84,16 +96,26 @@ const AppLayout = () => {
           <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
           <Route path="/models" element={<ProtectedRoute><Models /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-          <Route path="/docs" element={<ProtectedRoute><Docs /></ProtectedRoute>} />
-        </Routes>
+          <Route path="/docs" element={<Docs />} />
+          <Route path="/support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
+          </Routes>
+        </div>
+        <Footer />
       </main>
     </div>
   );
 };
 
 function App() {
+  const [showIntro, setShowIntro] = useState(true);
+
+  const handleIntroComplete = () => {
+    setShowIntro(false);
+  };
+
   return (
     <Router>
+      {showIntro && <IntroAnimation onComplete={handleIntroComplete} />}
       <AppLayout />
     </Router>
   );

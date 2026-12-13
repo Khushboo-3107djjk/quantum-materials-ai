@@ -17,6 +17,8 @@ const Datasets = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeDropdown, setActiveDropdown] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -125,10 +127,20 @@ const Datasets = () => {
     (ds.name || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
     (ds.target || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+  
+  const totalItems = filteredDatasets.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentDatasets = filteredDatasets.slice(startIndex, startIndex + itemsPerPage);
+  
+  // Reset to first page when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, itemsPerPage]);
  
   return (
     <div className="animate-fade-in flex flex-col min-h-screen space-y-6">
-      <div className="flex justify-between items-start">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#1e1b4b] mb-4">My Datasets</h1>
           <p className="text-[15px] text-slate-500 leading-relaxed">Manage, explore and organize all your experiment datasets.</p>
@@ -142,7 +154,7 @@ const Datasets = () => {
         </button>
       </div>
  
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-slate-100 p-5 flex items-center space-x-4">
           <div className="w-12 h-12 rounded-xl bg-[#F4F0FF] flex items-center justify-center text-[#4C3BDE]">
             <Database className="w-6 h-6" />
@@ -178,16 +190,16 @@ const Datasets = () => {
       {/* Table Section */}
       <div className="bg-white rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-slate-100">
         {/* Filters */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center space-x-4 flex-1">
-            <div className="relative">
+        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center space-x-4 w-full md:w-auto">
+            <div className="relative w-full md:w-auto">
               <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
               <input 
                 type="text" 
                 placeholder="Search datasets..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-[13px] w-[220px] focus:outline-none focus:ring-1 focus:ring-[#4C3BDE]"
+                className="pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-[13px] w-full md:w-[220px] focus:outline-none focus:ring-1 focus:ring-[#4C3BDE]"
               />
             </div>
           </div>
@@ -214,8 +226,8 @@ const Datasets = () => {
         </div>
  
         {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full">
+        <div className="overflow-x-auto w-full max-w-full pb-2">
+          <table className="w-full whitespace-nowrap">
             <thead>
               <tr className="border-b border-slate-100">
                 <th className="text-left py-4 px-6 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Dataset Name</th>
@@ -228,7 +240,9 @@ const Datasets = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredDatasets.map((ds, idx) => (
+              {currentDatasets.map((ds, index) => {
+                const idx = startIndex + index;
+                return (
                 <tr key={idx} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
                   <td className="py-4 px-6">
                     <div className="flex items-center space-x-3">
@@ -247,7 +261,7 @@ const Datasets = () => {
                   <td className="py-4 px-6 text-[13px] font-bold text-slate-800">{(ds.rows || ds.samples) ? (parseInt(ds.rows || ds.samples, 10) * 12).toFixed(1) + " KB" : '—'}</td>
                   <td className="py-4 px-6 text-[13px] font-semibold text-slate-700">{ds.author || loggedInUsername}</td>
                 </tr>
-              ))}
+              )})}
               {filteredDatasets.length === 0 && (
                 <tr>
                   <td colSpan="7" className="text-center py-8 text-slate-400 font-medium">
@@ -260,22 +274,34 @@ const Datasets = () => {
         </div>
  
         {/* Pagination */}
-        <div className="p-4 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-[12px] font-medium text-slate-500">Showing <span className="font-bold text-[#4C3BDE]">{filteredDatasets.length > 0 ? 1 : 0} to {filteredDatasets.length} of {totalDatasets} datasets</span></span>
+        <div className="p-4 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
+          <span className="text-[12px] font-medium text-slate-500 text-center md:text-left">Showing <span className="font-bold text-[#4C3BDE]">{totalItems > 0 ? startIndex + 1 : 0} to {Math.min(startIndex + itemsPerPage, totalItems)} of {totalItems} datasets</span></span>
           <div className="flex space-x-1">
-            <button className="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:bg-slate-50">
+            <button 
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:bg-slate-50 disabled:opacity-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button className="w-8 h-8 flex items-center justify-center rounded bg-[#4C3BDE] text-white text-[13px] font-bold">1</button>
-            <button className="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <button className="w-8 h-8 flex items-center justify-center rounded bg-[#4C3BDE] text-white text-[13px] font-bold">{currentPage}</button>
+            <button 
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div className="flex items-center space-x-2">
             <span className="text-[12px] font-medium text-slate-500">Rows per page</span>
             <div className="relative">
-              <select className="appearance-none bg-white border border-slate-200 rounded text-[12px] font-bold text-slate-700 py-1.5 pl-3 pr-8 focus:outline-none cursor-pointer">
-                <option>{totalDatasets}</option>
+              <select 
+                value={itemsPerPage}
+                onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                className="appearance-none bg-white border border-slate-200 rounded text-[12px] font-bold text-slate-700 py-1.5 pl-3 pr-8 focus:outline-none cursor-pointer">
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={totalDatasets || 100}>All</option>
               </select>
               <ChevronDown className="w-3 h-3 absolute right-2 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
@@ -286,7 +312,7 @@ const Datasets = () => {
       {/* Dataset Size Overview */}
       <div className="bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 overflow-hidden mb-6">
         <div className="p-8 pb-4">
-          <div className="flex justify-between items-start mb-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
             <div>
               <h2 className="text-2xl font-bold text-[#1e1b4b] mb-1">Dataset Size Overview</h2>
               <p className="text-[14px] text-slate-500">Understand how your dataset storage is being used.</p>
@@ -302,17 +328,17 @@ const Datasets = () => {
             </div>
           </div>
  
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
             {/* Chart */}
-            <div className="w-[320px] h-[320px] relative flex-shrink-0">
+            <div className="w-full max-w-[320px] aspect-square relative flex-shrink-0 mx-auto lg:mx-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={categoryData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={90}
-                    outerRadius={140}
+                    innerRadius="55%"
+                    outerRadius="80%"
                     paddingAngle={0}
                     dataKey="size"
                     stroke="none"
@@ -334,7 +360,7 @@ const Datasets = () => {
             </div>
  
             {/* List */}
-            <div className="flex-1 max-w-[600px] ml-12">
+            <div className="flex-1 w-full max-w-[600px] lg:ml-12 mt-8 lg:mt-0">
               <div className="grid grid-cols-12 text-[12px] font-bold text-slate-400 mb-4 px-2">
                 <div className="col-span-6">Category</div>
                 <div className="col-span-3 text-right">Size</div>

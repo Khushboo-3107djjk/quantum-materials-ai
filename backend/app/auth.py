@@ -86,7 +86,9 @@ async def get_current_user(request: Request):
     if sid:
         sessions_collection = get_sessions_collection()
         session = await sessions_collection.find_one({"jti": sid})
-        if session and not session.get("revoked", False):
+        if session and session.get("revoked", False):
+            raise HTTPException(status_code=401, detail="Session has been revoked")
+        if session:
             last_used = session.get("last_used_at")
             now = datetime.utcnow()
             # If never used or last used more than 10 minutes ago

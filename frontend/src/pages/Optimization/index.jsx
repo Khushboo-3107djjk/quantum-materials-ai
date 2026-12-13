@@ -5,7 +5,8 @@ import api from '../../services/api';
 import { useReactToPrint } from 'react-to-print';
 import OptimizationReport from '../../components/OptimizationReport';
 import { generateExcelReport } from '../../utils/excelExport';
-
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 const Optimization = () => {
   const [modelInfo, setModelInfo] = useState(null);
   const [suggestions, setSuggestions] = useState([]);
@@ -29,17 +30,28 @@ const Optimization = () => {
   const [fetchingSuggestion, setFetchingSuggestion] = useState(false);
   const reportRef = useRef(null);
 
-  const handleDownloadPDF = useReactToPrint({
-    contentRef: reportRef,
-    documentTitle: 'Thermal_CVD_Optimization_Report',
-    onBeforePrint: async () => setIsDownloading(true),
-    onAfterPrint: () => setIsDownloading(false),
-    onPrintError: (errorLocation, error) => {
-      console.error('Print Error:', errorLocation, error);
+  const handleDownloadPDF = async () => {
+    if (!reportRef.current) return;
+    setIsDownloading(true);
+    try {
+      const element = reportRef.current.querySelector('.pdf-page') || reportRef.current;
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'px',
+        format: [794, 1123] // A4 format in pixels (96 DPI)
+      });
+      pdf.addImage(imgData, 'PNG', 0, 0, 794, 1123);
+      pdf.save('Thermal_CVD_Optimization_Report.pdf');
+    } catch (error) {
+      console.error('PDF Generation Error:', error);
       alert(`Failed to generate PDF: ${String(error)}`);
+    } finally {
       setIsDownloading(false);
     }
-  });
+  };
+
 
   const handleDownloadExcel = async () => {
     setIsExportingExcel(true);
@@ -422,17 +434,17 @@ const Optimization = () => {
 
   return (
     <div className="p-6 bg-slate-50 min-h-full text-slate-800 animate-fade-in font-sans">
-      <div className="mb-6 flex justify-between items-center">
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold text-slate-900 mb-1">Optimization Dashboard</h2>
           <p className="text-slate-500">Bayesian Optimization engine tracking FWHM minimization.</p>
         </div>
         {boStarted && (
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <button 
               onClick={handleDownloadExcel} 
               disabled={isExportingExcel || isDownloading}
-              className="flex items-center gap-2 bg-[#0ca678] hover:bg-[#099268] text-white px-5 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50"
+              className="flex items-center justify-center gap-2 bg-[#0ca678] hover:bg-[#099268] text-white px-5 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 w-full sm:w-auto"
             >
               {isExportingExcel ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
               {isExportingExcel ? 'Exporting...' : 'Export Excel'}
@@ -440,7 +452,7 @@ const Optimization = () => {
             <button 
               onClick={handleDownloadPDF} 
               disabled={isDownloading || isExportingExcel}
-              className="flex items-center gap-2 bg-[#2f277a] hover:bg-[#1f1a54] text-white px-5 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50"
+              className="flex items-center justify-center gap-2 bg-[#2f277a] hover:bg-[#1f1a54] text-white px-5 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 w-full sm:w-auto"
             >
               {isDownloading ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
               {isDownloading ? 'Generating PDF...' : 'Download PDF'}
@@ -484,12 +496,12 @@ const Optimization = () => {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
         <div className="lg:col-span-3 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
           <div className="flex flex-col mb-4">
-            <div className="flex justify-between items-start">
-              <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                Gaussian Process Surrogate Model (Sequence Visualization) <Info className="w-4 h-4 text-slate-400" />
+            <div className="flex flex-col xl:flex-row justify-between items-start gap-4">
+              <h3 className="text-xl font-bold text-slate-900 flex flex-wrap items-center gap-2">
+                Gaussian Process Surrogate Model (Sequence Visualization) <Info className="w-4 h-4 text-slate-400 shrink-0" />
               </h3>
               
-              <div className="flex bg-slate-100 rounded-lg p-1 ml-4 shadow-sm border border-slate-200">
+              <div className="flex flex-col sm:flex-row bg-slate-100 rounded-lg p-1 w-full xl:w-auto shadow-sm border border-slate-200">
                 <button 
                   onClick={() => setSliceMode('suggestion')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${sliceMode === 'suggestion' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
@@ -756,13 +768,13 @@ const Optimization = () => {
               )}
 
               {suggestions.length > 0 && !loading && (
-                <form onSubmit={handleAddExperiment} className="mt-6 pt-4 flex gap-2">
+                <form onSubmit={handleAddExperiment} className="mt-6 pt-4 flex flex-col sm:flex-row gap-3">
                   <input 
                     type="number" step="0.01" required value={fwhmResult} onChange={(e) => setFwhmResult(e.target.value)}
                     placeholder="Actual FWHM..."
                     className="flex-1 bg-white border-2 border-slate-200 rounded-xl px-4 py-2 text-slate-900 outline-none focus:border-emerald-500"
                   />
-                  <button disabled={submitting} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 disabled:opacity-50">
+                  <button disabled={submitting} type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 w-full sm:w-auto">
                     <Save className="w-4 h-4" /> Log Result
                   </button>
                 </form>
