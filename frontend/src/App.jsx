@@ -21,7 +21,6 @@ import VerifyEmail from './pages/VerifyEmail';
 import ResetPassword from './pages/ResetPassword';
 import Docs from './pages/Docs';
 import Support from './pages/Support';
-import IntroAnimation from './components/IntroAnimation';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -107,15 +106,8 @@ const AppLayout = () => {
 };
 
 function App() {
-  const [showIntro, setShowIntro] = useState(true);
-
-  const handleIntroComplete = () => {
-    setShowIntro(false);
-  };
-
   return (
     <Router>
-      {showIntro && <IntroAnimation onComplete={handleIntroComplete} />}
       <AppLayout />
     </Router>
   );
