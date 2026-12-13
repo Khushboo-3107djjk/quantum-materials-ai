@@ -890,7 +890,7 @@ const Home = () => {
               <TeamCard
                 name="Raj Singh"
                 role="Full-Stack Developer"
-                bio="Backend development and optimization workflows with Gaussian Process models."
+                bio="PhD Research Scholar at IIT Bombay specializing in Computational Inorganic Chemistry. WISE Fellow ’24 - Friedrich Schiller University Jena Germany. FOSSEE Fellow ’23 - IIT Bombay."
                 tags={['Python', 'FastAPI', 'MongoDB', 'GP']}
                 img="/team-raj.jpg"
               />
