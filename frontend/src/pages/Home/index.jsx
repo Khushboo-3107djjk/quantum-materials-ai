@@ -413,9 +413,8 @@ const STYLES = `
 
   .team-card-media {
     width: 100%;
-    aspect-ratio: 16 / 11;
+    padding: 22px 18px 18px;
     background: #efecfb;
-    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -436,7 +435,7 @@ const STYLES = `
 
   .team-role {
     display: inline-block;
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     padding: 3px 10px;
     border-radius: 999px;
     background: #efecfb;
@@ -445,27 +444,18 @@ const STYLES = `
     color: #5D3EBC;
   }
 
-  .team-bio {
-    margin: 0 0 12px;
+  .team-subtitle {
+    margin: 0 0 8px;
     font-size: 12.5px;
-    line-height: 1.5;
-    color: #64748b;
-  }
-
-  .team-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .team-tag {
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: #f4f5fa;
-    border: 1px solid #e6e8f2;
-    font-size: 11px;
     font-weight: 600;
     color: #334155;
+  }
+
+  .team-bio {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #64748b;
   }
 
   /* Responsive breakpoints */
@@ -646,7 +636,7 @@ const AtomIllustration = () => (
 );
 
 /* ─── Team Portrait Card ────────────────────────────────────── */
-const TeamCard = ({ name, role, bio, tags, img }) => {
+const TeamCard = ({ name, role, subtitle, bio, img }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const initial = name ? name.charAt(0).toUpperCase() : '?';
 
@@ -675,10 +665,14 @@ const TeamCard = ({ name, role, bio, tags, img }) => {
             loading="lazy"
             onError={() => setImgFailed(true)}
             style={{
-              width: '100%',
-              height: '100%',
+              width: 118,
+              height: 118,
+              borderRadius: '50%',
               objectFit: 'cover',
               objectPosition: 'center top',
+              background: '#ffffff',
+              border: '3px solid #ffffff',
+              boxShadow: '0 6px 18px rgba(93, 62, 188, 0.14)',
               display: 'block',
             }}
           />
@@ -687,14 +681,8 @@ const TeamCard = ({ name, role, bio, tags, img }) => {
       <div className="team-card-body">
         <h4 className="team-name">{name}</h4>
         <span className="team-role">{role}</span>
+        {subtitle && <p className="team-subtitle">{subtitle}</p>}
         {bio && <p className="team-bio">{bio}</p>}
-        {tags && tags.length > 0 && (
-          <div className="team-tags">
-            {tags.map((tag) => (
-              <span key={tag} className="team-tag">{tag}</span>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -882,16 +870,16 @@ const Home = () => {
             <div className="team-grid">
               <TeamCard
                 name="Khushboo Chaudhary"
-                role="Full-Stack Developer"
-                bio="Platform architecture, API development, and AI/ML integration."
-                tags={['React', 'FastAPI', 'Python', 'ML']}
+                role="Full-stack developer"
+                subtitle="NIT Surat"
+                bio="Built the platform end to end: the React interface, FastAPI services, secure authentication, and the Bayesian optimization workflow behind every experiment."
                 img="/team-khushboo.jpg"
               />
               <TeamCard
                 name="Raj Singh"
-                role="Full-Stack Developer"
-                bio="Backend development and optimization workflows with Gaussian Process models."
-                tags={['Python', 'FastAPI', 'MongoDB', 'GP']}
+                role="Research scholar and mentor"
+                subtitle="IIT Bombay"
+                bio="PhD scholar in computational chemistry. Mentored the team and guided the Gaussian Process optimization science behind the platform."
                 img="/team-raj.jpg"
               />
             </div>
