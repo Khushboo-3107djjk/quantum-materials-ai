@@ -1,54 +1,93 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { API_BASE } from '../config/api';
 import { clearAuth } from '../utils/auth';
 
+export const API_BASE_URL = API_BASE;
+
+let refreshPromise = null;
+
+async function refreshSession() {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE_URL}/api/users/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+const AUTH_ACTION_PATHS = ['/login', '/signup', '/register', '/refresh', '/google-login', '/forgot-password', '/reset-password', '/logout'];
+
 const request = async (path, options = {}) => {
+  const { skipAuthRedirect = false, _retried = false, ...fetchOptions } = options;
   const url = `${API_BASE_URL}${path}`;
-  
+
   const headers = {
     'Content-Type': 'application/json',
-    ...options.headers,
+    ...fetchOptions.headers,
   };
-  
+
   const response = await fetch(url, {
+    ...fetchOptions,
     headers,
     credentials: 'include',
     cache: 'no-store',
-    ...options,
   });
-  
-  if (!response.ok) {
-    if (response.status === 401 && !path.includes('/login') && !path.includes('/signup')) {
-      clearAuth();
-      window.location.href = '/login';
+
+  if (
+    response.status === 401 &&
+    !_retried &&
+    !AUTH_ACTION_PATHS.some((p) => path.includes(p))
+  ) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return request(path, { ...options, _retried: true });
     }
-    
+  }
+
+  if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !skipAuthRedirect &&
+      !AUTH_ACTION_PATHS.some((p) => path.includes(p))
+    ) {
+      clearAuth();
+      if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
+        window.location.href = '/login';
+      }
+    }
+
     let errorDetail = 'API Request Failed';
     try {
       const errJson = await response.json();
       errorDetail = errJson.detail || errJson.message || errorDetail;
     } catch (_) {}
-    
+
     const error = new Error(errorDetail);
     error.status = response.status;
     throw error;
   }
-  
+
   return response.json();
 };
 
 export const api = {
   // Auth
-  fetchMe: () => request('/api/users/me'),
-  login: (email, password) => 
+  fetchMe: (options = {}) => request('/api/users/me', options),
+  login: (email, password) =>
     request('/api/users/login', {
       method: 'POST',
       body: JSON.stringify({ email, password })
     }),
-    
-  signup: (username, email, password) => 
-    request('/api/users/signup', {
+
+  signup: (username, email, password) =>
+    request('/api/users/register', {
       method: 'POST',
-      body: JSON.stringify({ username, email, password })
+      body: JSON.stringify({ full_name: username, email, password })
     }),
 
   // Datasets
@@ -202,7 +241,7 @@ export const api = {
   getResults: () => request('/thermal-cvd/results'),
 
   // Notifications
-  fetchNotifications: () => request('/api/notifications'),
+  fetchNotifications: (options = {}) => request('/api/notifications', options),
   markNotificationsRead: () => request('/api/notifications/read', { method: 'PUT' }),
   markSingleNotificationRead: (id) => request(`/api/notifications/${id}/read`, { method: 'PUT' }),
   deleteNotification: (id) => request(`/api/notifications/${id}`, { method: 'DELETE' }),

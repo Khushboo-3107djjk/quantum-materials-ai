@@ -1,4 +1,18 @@
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+function resolveApiBase() {
+  const configured = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === '127.0.0.1' && configured.includes('://localhost:')) {
+      return configured.replace('://localhost:', '://127.0.0.1:');
+    }
+    if (host === 'localhost' && configured.includes('://127.0.0.1:')) {
+      return configured.replace('://127.0.0.1:', '://localhost:');
+    }
+  }
+  return configured;
+}
+
+export const API_BASE = resolveApiBase();
 
 export async function apiPost(path, body) {
   const url = `${API_BASE}${path}`;

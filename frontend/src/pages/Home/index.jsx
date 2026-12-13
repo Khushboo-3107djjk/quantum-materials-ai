@@ -1,8 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Landmark, Users } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Landmark,
+  Users,
+  FlaskConical,
+  Zap,
+  ShieldCheck,
+  MapPin,
+  ExternalLink,
+  Cpu,
+  Database,
+  Palette,
+} from 'lucide-react';
 import { api } from '../../services/api';
-import { clearAuth } from '../../utils/auth';
+import { logout } from '../../utils/auth';
 
 /* ─── Global keyframe styles injected once ───────────────────── */
 const STYLES = `
@@ -102,14 +113,25 @@ const STYLES = `
     transform: translateY(-2px) !important;
   }
 
-  @media (max-width: 800px) {
+  @media (max-width: 1024px) {
+    .home-header {
+      padding: 12px 24px 12px 68px !important;
+    }
+  }
+
+  @media (max-width: 900px) {
     .hero-container {
       display: flex !important;
       flex-direction: column !important;
-      padding: 32px 20px !important;
+      padding: 32px 20px 24px !important;
+      min-height: auto !important;
     }
     .hero-side {
       display: none !important;
+    }
+    .hero-center {
+      padding: 0 8px !important;
+      max-width: 100% !important;
     }
     .hero-title {
       font-size: 32px !important;
@@ -118,6 +140,90 @@ const STYLES = `
     .hero-subtitle {
       font-size: 32px !important;
       word-break: break-word;
+    }
+    .features-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .bottom-two-col {
+      grid-template-columns: 1fr !important;
+    }
+    .section-pad {
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .home-header {
+      padding: 12px 14px 12px 62px !important;
+    }
+    .home-nav {
+      gap: 4px !important;
+      flex-wrap: wrap !important;
+      justify-content: flex-end !important;
+    }
+    .home-welcome {
+      padding: 6px 8px !important;
+      font-size: 12.5px !important;
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: inline-block !important;
+    }
+    .home-nav-link {
+      padding: 7px 12px !important;
+      font-size: 13px !important;
+    }
+    .hero-container {
+      padding: 24px 16px 20px !important;
+    }
+    .hero-center {
+      padding: 0 !important;
+    }
+    .hero-title,
+    .hero-subtitle {
+      font-size: clamp(24px, 7.2vw, 32px) !important;
+    }
+    .hero-desc {
+      font-size: 14px !important;
+    }
+    .section-pad {
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+    }
+    .feat-card {
+      padding: 16px !important;
+    }
+    .supported-banner {
+      padding: 24px 18px 28px !important;
+      border-radius: 16px !important;
+    }
+    .supported-logos {
+      display: grid !important;
+      grid-template-columns: repeat(2, auto) !important;
+      gap: 18px 26px !important;
+      justify-content: center !important;
+    }
+    .supported-logo-item {
+      width: 82px !important;
+      height: 82px !important;
+    }
+    .supported-logo-qmd {
+      font-size: 21px !important;
+    }
+    .info-card {
+      padding: 20px 16px !important;
+      border-radius: 16px !important;
+    }
+    .lab-image-box {
+      height: 160px !important;
+    }
+    .team-cards-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .team-member-card {
+      padding: 16px 14px !important;
     }
   }
 `;
@@ -372,30 +478,75 @@ const DashboardPreview = () => (
   </div>
 );
 
+/* ─── Team Member Avatar with Fallback ──────────────────────── */
+const TeamAvatar = ({ src, name, bg, color }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const initial = name ? name.charAt(0).toUpperCase() : '?';
+
+  if (imgFailed) {
+    return (
+      <div style={{
+        width: 86,
+        height: 86,
+        borderRadius: '50%',
+        background: bg,
+        color,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 28,
+        fontWeight: 700,
+        border: '3px solid white',
+        boxShadow: '0 4px 14px rgba(99,102,241,0.12)',
+        marginBottom: 12,
+      }}>
+        {initial}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={name}
+      onError={() => setImgFailed(true)}
+      style={{
+        width: 86,
+        height: 86,
+        borderRadius: '50%',
+        objectFit: 'cover',
+        border: '3px solid white',
+        boxShadow: '0 4px 14px rgba(99,102,241,0.12)',
+        marginBottom: 12,
+        background: bg,
+      }}
+    />
+  );
+};
+
 /* ─── Main Home Component ───────────────────────────────────── */
 const Home = () => {
   const [visible, setVisible] = useState(false);
   const [user, setUser] = useState(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     // Trigger stagger animation shortly after mount
     const t = setTimeout(() => setVisible(true), 80);
     
-    // Check if user is logged in
-    api.fetchMe()
+    // Check if user is logged in (do not redirect unauthenticated visitors away from Home)
+    api.fetchMe({ skipAuthRedirect: true })
       .then((data) => {
         setUser(data);
       })
-      .catch((err) => {
+      .catch(() => {
         console.log("Not logged in");
       });
 
     return () => clearTimeout(t);
   }, []);
 
-  const handleLogout = () => {
-    clearAuth();
+  const handleLogout = async () => {
+    await logout(null, { redirect: false });
     setUser(null);
   };
 
@@ -417,7 +568,7 @@ const Home = () => {
       }}>
 
         {/* ── NAVBAR ─────────────────────────────────────── */}
-        <header style={{
+        <header className="home-header" style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-end',
@@ -429,16 +580,16 @@ const Home = () => {
           top: 0,
           zIndex: 100,
         }}>
-          <nav style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <nav className="home-nav" style={{ display:'flex', alignItems:'center', gap:8 }}>
             {user ? (
               <>
-                <span style={{
+                <span className="home-welcome" style={{
                   padding:'8px 18px', fontSize:14, fontWeight:600,
                   color:'#111827', display: 'flex', alignItems: 'center'
                 }}>
                   Welcome, {user.username || user.email || 'User'}
                 </span>
-                <Link to="/dashboard" style={{
+                <Link to="/dashboard" className="home-nav-link" style={{
                   padding:'8px 18px', fontSize:14, fontWeight:500,
                   color:'#374151', textDecoration:'none', borderRadius:8,
                 }}
@@ -447,7 +598,7 @@ const Home = () => {
                 >
                   Dashboard
                 </Link>
-                <button onClick={handleLogout} style={{
+                <button onClick={handleLogout} className="home-nav-link" style={{
                   padding:'8px 18px', fontSize:14, fontWeight:500,
                   color:'#dc2626', textDecoration:'none', borderRadius:8,
                   background: 'transparent', border: 'none', cursor: 'pointer'
@@ -460,7 +611,7 @@ const Home = () => {
               </>
             ) : (
               <>
-                <Link to="/login" style={{
+                <Link to="/login" className="home-nav-link" style={{
                   padding:'8px 18px', fontSize:14, fontWeight:500,
                   color:'#374151', textDecoration:'none', borderRadius:8,
                 }}
@@ -469,7 +620,7 @@ const Home = () => {
                 >
                   Log In
                 </Link>
-                <Link to="/signup" className="signup-btn" style={{
+                <Link to="/signup" className="signup-btn home-nav-link" style={{
                   padding:'8px 22px', fontSize:14, fontWeight:600,
                   color:'white', textDecoration:'none', borderRadius:8,
                   background:'linear-gradient(135deg,#6366f1,#4f46e5)',
@@ -492,16 +643,16 @@ const Home = () => {
             display: 'grid',
             gridTemplateColumns: '1fr auto 1fr',
             alignItems: 'center',
-            padding: '64px 60px 48px',
-            maxWidth: 1200,
+            padding: '44px 60px 32px',
+            maxWidth: 1180,
             margin: '0 auto',
-            minHeight: 420,
+            minHeight: 310,
           }}>
 
             {/* Left — floating atom */}
             <div className="hero-side" style={{ display:'flex', justifyContent:'flex-start', alignItems:'center' }}>
               <div style={{
-                width: 200, height: 200,
+                width: 195, height: 195,
                 animation: 'floatY 4.5s ease-in-out infinite',
               }}>
                 <AtomIllustration />
@@ -509,15 +660,12 @@ const Home = () => {
             </div>
 
             {/* Center — staggered text */}
-            <div style={{ textAlign:'center', maxWidth:520, padding:'0 24px' }}>
-
-
-
+            <div className="hero-center" style={{ textAlign:'center', maxWidth:560, padding:'0 24px' }}>
               {/* Headline line 1 */}
               <div style={fadeUpStyle(150)}>
                 <span className="hero-title" style={{
                   display: 'block',
-                  fontSize: 48,
+                  fontSize: 44,
                   fontWeight: 800,
                   color: '#111827',
                   letterSpacing: '-0.025em',
@@ -531,12 +679,12 @@ const Home = () => {
               <div style={fadeUpStyle(280)}>
                 <span className="hero-subtitle" style={{
                   display: 'block',
-                  fontSize: 48,
+                  fontSize: 44,
                   fontWeight: 800,
                   letterSpacing: '-0.025em',
                   lineHeight: 1.15,
-                  marginBottom: 16,
-                  backgroundImage: 'linear-gradient(90deg,#6366f1 0%,#38bdf8 40%,#818cf8 60%,#6366f1 100%)',
+                  marginBottom: 14,
+                  backgroundImage: 'linear-gradient(90deg,#4f46e5 0%,#38bdf8 45%,#6366f1 75%,#4f46e5 100%)',
                   backgroundSize: '200% auto',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
@@ -549,15 +697,15 @@ const Home = () => {
 
               {/* Subtitle */}
               <div style={fadeUpStyle(420)}>
-                <p style={{
-                  fontSize: 14.5,
-                  lineHeight: 1.65,
-                  color: '#6b7280',
+                <p className="hero-desc" style={{
+                  fontSize: 15,
+                  lineHeight: 1.6,
+                  color: '#4b5563',
                   margin: '0 auto',
-                  maxWidth: 400,
+                  maxWidth: 460,
                 }}>
                   AI-driven Experimental Optimization Platform utilizing Gaussian Process
-                  surrogate models and Active Learning to accelerate material discovery.
+                  Surrogate models and Active Learning to accelerate material discovery.
                 </p>
               </div>
             </div>
@@ -565,7 +713,7 @@ const Home = () => {
             {/* Right — floating crystal */}
             <div className="hero-side" style={{ display:'flex', justifyContent:'flex-end', alignItems:'center' }}>
               <div style={{
-                width: 200, height: 200,
+                width: 195, height: 195,
                 animation: 'floatYReverse 4.5s ease-in-out infinite',
               }}>
                 <CrystalIllustration />
@@ -574,48 +722,69 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ── FEATURE CARDS ──────────────────────────────── */}
-        <section style={{
-          maxWidth: 1100,
+        {/* ── FEATURE CARDS (3 separate rounded pills) ───── */}
+        <section className="section-pad" style={{
+          maxWidth: 1120,
           margin: '0 auto',
-          padding: '0 60px 40px',
-          ...fadeUpStyle(560),
+          padding: '0 40px 26px',
+          ...fadeUpStyle(520),
         }}>
-          <div style={{
-            background: 'white',
-            borderRadius: 20,
-            boxShadow: '0 4px 32px rgba(99,120,255,0.07), 0 1px 4px rgba(0,0,0,0.04)',
+          <div className="features-grid" style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3,1fr)',
-            overflow: 'hidden',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 20,
           }}>
             {[
-              { icon:<GearIcon/>, title:'Smarter Experiments', desc:'AI suggests the most informative experiments.', color:'#6366f1' },
-              { icon:<ChartIcon/>, title:'Faster Discoveries', desc:'Active learning accelerates your research.', color:'#06b6d4', border:true },
-              { icon:<ShieldIcon/>, title:'Reliable Insights', desc:'Uncertainty quantification you can trust.', color:'#818cf8' },
-            ].map(({ icon,title,desc,color,border }, i) => (
+              {
+                icon: <FlaskConical size={22} strokeWidth={2} />,
+                title: 'Smarter Experiments',
+                desc: 'AI suggests the most informative experiments.',
+                iconBg: '#ede9fe',
+                iconColor: '#6366f1',
+              },
+              {
+                icon: <Zap size={22} strokeWidth={2} />,
+                title: 'Faster Discoveries',
+                desc: 'Active learning accelerates your research.',
+                iconBg: '#e0f2fe',
+                iconColor: '#0ea5e9',
+              },
+              {
+                icon: <ShieldCheck size={22} strokeWidth={2} />,
+                title: 'Reliable Insights',
+                desc: 'Uncertainty quantification you can trust.',
+                iconBg: '#dcfce7',
+                iconColor: '#22c55e',
+              },
+            ].map(({ icon, title, desc, iconBg, iconColor }, i) => (
               <div key={i} className="feat-card" style={{
-                padding: '28px 32px',
-                borderLeft: border ? '1px solid #f1f5f9' : undefined,
-                borderRight: border ? '1px solid #f1f5f9' : undefined,
+                background: 'white',
+                borderRadius: 16,
+                padding: '20px 22px',
+                boxShadow: '0 6px 24px rgba(99,120,255,0.08), 0 1px 3px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226,232,240,0.75)',
                 display: 'flex',
-                alignItems: 'flex-start',
-                gap: 16,
+                alignItems: 'center',
+                gap: 14,
               }}>
                 <div className="feat-icon" style={{
-                  width:46, height:46, flexShrink:0,
-                  background:`${color}15`,
-                  borderRadius:12,
-                  display:'flex', alignItems:'center', justifyContent:'center',
-                  color: color,
+                  width: 46,
+                  height: 46,
+                  flexShrink: 0,
+                  background: iconBg,
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: iconColor,
                 }}>
                   {icon}
                 </div>
-                <div>
-                  <p style={{ margin:'0 0 5px', fontWeight:700, fontSize:14.5, color:'#111827' }}>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ margin: '0 0 3px', fontWeight: 700, fontSize: 15, color: '#111827' }}>
                     {title}
                   </p>
-                  <p style={{ margin:0, fontSize:13, color:'#6b7280', lineHeight:1.55 }}>
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#6b7280', lineHeight: 1.45 }}>
                     {desc}
                   </p>
                 </div>
@@ -624,62 +793,66 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ── BOTTOM DARK SECTION ─────────────────────────── */}
-        <section style={{
-          maxWidth: 1100,
+        {/* ── SUPPORTED BY DARK BANNER ────────────────────── */}
+        <section className="section-pad" style={{
+          maxWidth: 1120,
           margin: '0 auto',
-          padding: '0 60px 60px',
-          ...fadeUpStyle(700),
+          padding: '0 40px 28px',
+          ...fadeUpStyle(640),
         }}>
-          <div style={{
-            background: 'linear-gradient(135deg,#1e1b4b 0%,#1e3a5f 100%)',
+          <div className="supported-banner" style={{
+            background: 'linear-gradient(135deg, #271b68 0%, #172554 55%, #0f172a 100%)',
             borderRadius: 20,
-            padding: '40px 50px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 32,
+            padding: '28px 44px 36px',
+            boxShadow: '0 14px 36px rgba(15,23,42,0.16)',
             overflow: 'hidden',
             position: 'relative',
           }}>
+            {/* Subtle decorative network lines */}
+            <svg viewBox="0 0 1100 220" preserveAspectRatio="none" style={{
+              position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', opacity: 0.22,
+            }}>
+              <path d="M-40,170 Q140,80 280,190" fill="none" stroke="#818cf8" strokeWidth="1.2"/>
+              <circle cx="95" cy="126" r="3" fill="#a78bfa"/>
+              <path d="M840,190 Q960,40 1120,120" fill="none" stroke="#38bdf8" strokeWidth="1.2"/>
+              <circle cx="965" cy="100" r="3" fill="#38bdf8"/>
+            </svg>
             <div style={{
-              position:'absolute', top:-40, left:-40,
+              position:'absolute', top:-50, left:-50,
               width:220, height:220,
-              background:'radial-gradient(circle,rgba(99,102,241,0.25) 0%,transparent 70%)',
+              background:'radial-gradient(circle,rgba(124,58,237,0.28) 0%,transparent 70%)',
               borderRadius:'50%', pointerEvents:'none',
-              animation:'drift1 9s ease-in-out infinite',
             }}/>
             <div style={{
-              position:'absolute', bottom:-40, right:160,
-              width:180, height:180,
+              position:'absolute', bottom:-50, right:80,
+              width:200, height:200,
               background:'radial-gradient(circle,rgba(56,189,248,0.18) 0%,transparent 70%)',
               borderRadius:'50%', pointerEvents:'none',
-              animation:'drift2 11s ease-in-out 2s infinite',
             }}/>
 
-            <div style={{ maxWidth: 900, width: '100%', position:'relative', zIndex:1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
               <h2 style={{
-                margin:'0 0 40px', fontSize:26, fontWeight:700,
-                color:'white', lineHeight:1.2, letterSpacing:'-0.01em', textAlign: 'center'
+                margin:'0 0 24px', fontSize:21, fontWeight:700,
+                color:'white', lineHeight:1.2, letterSpacing:'-0.01em', textAlign:'center'
               }}>
                 Supported by
               </h2>
-              
-              <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: '80px' }}>
-                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
-                  <img src="/NQM.png" alt="NQM" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
+
+              <div className="supported-logos" style={{ display:'flex', flexDirection:'row', flexWrap:'wrap', justifyContent:'center', gap:'52px' }}>
+                <div className="supported-logo-item" style={{ width:104, height:104, borderRadius:'50%', background:'white', display:'flex', alignItems:'center', justifyContent:'center', overflow:'hidden', boxShadow:'0 6px 20px rgba(0,0,0,0.24)' }}>
+                  <img src="/NQM.png" alt="National Quantum Mission" style={{ width:'100%', height:'100%', objectFit:'contain', padding:'8px' }} />
                 </div>
-                
-                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e3a5f', fontWeight: 'bold', fontSize: 28, textAlign: 'center', lineHeight: 1, boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+
+                <div className="supported-logo-item supported-logo-qmd" style={{ width:104, height:104, borderRadius:'50%', background:'white', display:'flex', alignItems:'center', justifyContent:'center', color:'#1e3a5f', fontWeight:800, fontSize:26, textAlign:'center', lineHeight:1, boxShadow:'0 6px 20px rgba(0,0,0,0.24)' }}>
                   QMD
                 </div>
-                
-                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
-                  <img src="/DST.png" alt="DST" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '12px' }} />
+
+                <div className="supported-logo-item" style={{ width:104, height:104, borderRadius:'50%', background:'white', display:'flex', alignItems:'center', justifyContent:'center', overflow:'hidden', boxShadow:'0 6px 20px rgba(0,0,0,0.24)' }}>
+                  <img src="/DST.png" alt="DST" style={{ width:'100%', height:'100%', objectFit:'contain', padding:'12px' }} />
                 </div>
-                
-                <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
-                  <img src="/IIT.png" alt="IIT Bombay" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
+
+                <div className="supported-logo-item" style={{ width:104, height:104, borderRadius:'50%', background:'white', display:'flex', alignItems:'center', justifyContent:'center', overflow:'hidden', boxShadow:'0 6px 20px rgba(0,0,0,0.24)' }}>
+                  <img src="/IIT.png" alt="IIT Bombay" style={{ width:'100%', height:'100%', objectFit:'contain', padding:'8px' }} />
                 </div>
               </div>
             </div>
@@ -687,78 +860,181 @@ const Home = () => {
         </section>
 
         {/* ── TEAM & LAB SECTION ────────────────────────────── */}
-        <section style={{
-          maxWidth: 1100,
+        <section className="section-pad" style={{
+          maxWidth: 1120,
           margin: '0 auto',
-          padding: '0 60px 80px',
-          display: 'flex',
-          gap: '30px',
-          flexWrap: 'wrap',
-          ...fadeUpStyle(800),
+          padding: '0 40px 64px',
+          ...fadeUpStyle(740),
         }}>
-          {/* Research Laboratory Card */}
-          <div style={{
-            flex: '1 1 400px',
-            background: 'white',
-            borderRadius: '20px',
-            padding: '40px',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.04)',
-            border: '1px solid #f1f5f9',
+          <div className="bottom-two-col" style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.32fr)',
+            gap: 24,
+            alignItems: 'stretch',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '32px' }}>
-              <div style={{ width: 50, height: 50, borderRadius: '50%', background: '#eff6ff', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Landmark size={24} />
+            {/* Research Laboratory Card */}
+            <div className="info-card" style={{
+              background: 'white',
+              borderRadius: 20,
+              padding: '26px 28px',
+              boxShadow: '0 10px 30px rgba(15,23,42,0.05)',
+              border: '1px solid #eef2f6',
+              display: 'flex',
+              flexDirection: 'column',
+            }}>
+              <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:18 }}>
+                <div style={{ width:44, height:44, borderRadius:'50%', background:'#ede9fe', color:'#6366f1', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  <Landmark size={21} />
+                </div>
+                <h3 style={{ margin:0, fontSize:18, fontWeight:700, color:'#1e293b' }}>Research Laboratory</h3>
               </div>
-              <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#1e293b' }}>Research Laboratory</h3>
-            </div>
-            
-            <div style={{ marginBottom: '32px' }}>
-              <h4 style={{ margin: '0 0 8px 0', fontSize: '16px', fontWeight: 600, color: '#6366f1' }}>Gopalan Rajaraman Lab</h4>
-              <p style={{ margin: '0 0 4px 0', fontSize: '14px', color: '#475569' }}>Department of Chemistry</p>
-              <p style={{ margin: 0, fontSize: '14px', color: '#475569' }}>Indian Institute of Technology Bombay</p>
-            </div>
 
-          </div>
-
-          {/* Development Team Card */}
-          <div style={{
-            flex: '1 1 400px',
-            background: 'white',
-            borderRadius: '20px',
-            padding: '40px',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.04)',
-            border: '1px solid #f1f5f9',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '32px' }}>
-              <div style={{ width: 50, height: 50, borderRadius: '50%', background: '#eff6ff', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Users size={24} />
+              <div className="lab-image-box" style={{
+                width: '100%',
+                height: 184,
+                borderRadius: 14,
+                overflow: 'hidden',
+                marginBottom: 18,
+                background: 'linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%)',
+                border: '1px solid #e2e8f0',
+              }}>
+                <img
+                  src="/research-lab.jpg"
+                  alt="Gopalan Rajaraman Lab"
+                  style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }}
+                  onError={e => { e.target.style.display = 'none'; }}
+                />
               </div>
-              <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#1e293b' }}>Development Team</h3>
-            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingBottom: '24px', borderBottom: '1px solid #f1f5f9' }}>
-                <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#f5f3ff', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 700 }}>K</div>
-                <div>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>Khushboo Chaudhary</h4>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>Full-Stack Developer • AI/ML</p>
+              <h4 style={{ margin:'0 0 8px 0', fontSize:16.5, fontWeight:700, color:'#4f46e5' }}>
+                Gopalan Rajaraman Lab
+              </h4>
+
+              <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:16 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13.5, color:'#475569' }}>
+                  <FlaskConical size={14} color="#64748b" />
+                  <span>Department of Chemistry</span>
+                </div>
+                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13.5, color:'#475569' }}>
+                  <MapPin size={14} color="#64748b" />
+                  <span>Indian Institute of Technology Bombay</span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingBottom: '24px', borderBottom: '1px solid #f1f5f9' }}>
-                <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#eff6ff', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 700 }}>R</div>
+              <div style={{ marginTop:'auto' }}>
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '7px 14px',
+                  borderRadius: 999,
+                  background: '#eef2ff',
+                  color: '#4f46e5',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  border: '1px solid rgba(99,102,241,0.16)',
+                }}>
+                  <ExternalLink size={13} />
+                  Research Partner
+                </span>
+              </div>
+            </div>
+
+            {/* Development Team Card */}
+            <div className="info-card" style={{
+              background: 'white',
+              borderRadius: 20,
+              padding: '26px 28px',
+              boxShadow: '0 10px 30px rgba(15,23,42,0.05)',
+              border: '1px solid #eef2f6',
+              display: 'flex',
+              flexDirection: 'column',
+            }}>
+              <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:20 }}>
+                <div style={{ width:44, height:44, borderRadius:'50%', background:'#ede9fe', color:'#6366f1', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  <Users size={21} />
+                </div>
                 <div>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>Raj Singh</h4>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>Full-Stack Developer • Backend</p>
+                  <h3 style={{ margin:0, fontSize:18, fontWeight:700, color:'#1e293b' }}>Development Team</h3>
+                  <p style={{ margin:'2px 0 0', fontSize:13, color:'#64748b' }}>Meet the people behind the project</p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#ecfdf5', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 700 }}>B</div>
-                <div>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>Bhavya</h4>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>Frontend Developer • UI/UX</p>
-                </div>
+              <div className="team-cards-grid" style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: 14,
+                flex: 1,
+              }}>
+                {[
+                  {
+                    name: 'Khushboo Chaudhary',
+                    role: 'Full-Stack Developer',
+                    tag: 'AI/ML',
+                    img: '/team-khushboo.jpg',
+                    avatarBg: '#f5f3ff',
+                    avatarColor: '#8b5cf6',
+                    badgeBg: '#ede9fe',
+                    badgeColor: '#4f46e5',
+                    BadgeIcon: Cpu,
+                  },
+                  {
+                    name: 'Raj Singh',
+                    role: 'Full-Stack Developer',
+                    tag: 'Backend',
+                    img: '/team-raj.jpg',
+                    avatarBg: '#eff6ff',
+                    avatarColor: '#3b82f6',
+                    badgeBg: '#dbeafe',
+                    badgeColor: '#2563eb',
+                    BadgeIcon: Database,
+                  },
+                  {
+                    name: 'Bhavya',
+                    role: 'Frontend Developer',
+                    tag: 'UI/UX',
+                    img: '/team-bhavya.jpg',
+                    avatarBg: '#ecfdf5',
+                    avatarColor: '#10b981',
+                    badgeBg: '#dcfce7',
+                    badgeColor: '#15803d',
+                    BadgeIcon: Palette,
+                  },
+                ].map(({ name, role, tag, img, avatarBg, avatarColor, badgeBg, badgeColor, BadgeIcon }) => (
+                  <div key={name} className="team-member-card" style={{
+                    background: '#f8faff',
+                    border: '1px solid #eef2ff',
+                    borderRadius: 16,
+                    padding: '20px 12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                  }}>
+                    <TeamAvatar src={img} name={name} bg={avatarBg} color={avatarColor} />
+                    <h4 style={{ margin:'0 0 4px', fontSize:13.5, fontWeight:700, color:'#1e293b', lineHeight:1.3 }}>
+                      {name}
+                    </h4>
+                    <p style={{ margin:'0 0 14px', fontSize:12, color:'#64748b' }}>
+                      {role}
+                    </p>
+                    <span style={{
+                      marginTop: 'auto',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      padding: '5px 12px',
+                      borderRadius: 999,
+                      background: badgeBg,
+                      color: badgeColor,
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                    }}>
+                      <BadgeIcon size={12} />
+                      {tag}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

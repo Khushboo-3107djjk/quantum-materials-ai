@@ -1,3 +1,5 @@
+import { API_BASE } from '../config/api';
+
 export function saveAuth(data) {
   if (data?.access_token) {
     // We no longer store the token in localStorage since we use HTTP-only cookies.
@@ -37,9 +39,9 @@ export function clearAuth() {
   localStorage.removeItem('draftDatasets');
 }
 
-export async function logout(navigate) {
+export async function logout(navigate, { redirect = true } = {}) {
   try {
-    await fetch('/api/users/logout', {
+    await fetch(`${API_BASE}/api/users/logout`, {
       method: 'POST',
       credentials: 'include'
     });
@@ -47,6 +49,7 @@ export async function logout(navigate) {
     console.error('Logout error:', err);
   }
   clearAuth();
+  if (!redirect) return;
   if (typeof navigate === 'function') {
     navigate('/login');
   } else {

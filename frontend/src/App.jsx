@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useNavigate } from 'react-router-dom';
 import { api } from './services/api';
+import { saveAuth, clearAuth } from './utils/auth';
 import Sidebar from './components/Sidebar';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
@@ -30,11 +31,13 @@ const ProtectedRoute = ({ children }) => {
   useEffect(() => {
     let isMounted = true;
     
-    api.fetchMe()
-      .then(() => {
+    api.fetchMe({ skipAuthRedirect: true })
+      .then((user) => {
+        if (user) saveAuth({ user });
         if (isMounted) setIsAuthenticated(true);
       })
       .catch(() => {
+        clearAuth();
         if (isMounted) setIsAuthenticated(false);
       });
       
@@ -79,9 +82,9 @@ const AppLayout = () => {
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900 flex font-sans print:bg-white print:block">
       <Sidebar />
-      <main className={`flex-1 overflow-y-auto bg-[#F5F6FA] ${location.pathname === '/' ? 'p-0' : 'p-0 lg:p-0'} print:bg-white print:p-0 print:m-0 print:overflow-visible flex flex-col`}>
+      <main className={`flex-1 min-w-0 overflow-y-auto bg-[#F5F6FA] ${location.pathname === '/' ? 'p-0' : 'p-0 lg:p-0'} print:bg-white print:p-0 print:m-0 print:overflow-visible flex flex-col`}>
         {location.pathname !== '/' && !isAuthPage && <Header />}
-        <div className={`flex-1 ${location.pathname === '/' ? '' : 'p-8 pt-6 lg:p-10 lg:pt-6'}`}>
+        <div className={`flex-1 ${location.pathname === '/' ? '' : 'p-4 pt-4 sm:p-8 sm:pt-6 lg:p-10 lg:pt-6'}`}>
           <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

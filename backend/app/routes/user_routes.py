@@ -5,6 +5,7 @@ User authentication and management routes.
 import hashlib
 import logging
 import os
+import re
 from app.config import settings
 import secrets
 from datetime import datetime, timedelta
@@ -48,6 +49,31 @@ class UserLogin(BaseModel):
     remember_me: bool = False
  
  
+def _cookie_params(request: Request) -> dict:
+    """Return cookie security flags appropriate for HTTPS vs local HTTP."""
+    is_https = (
+        settings.ENV == "production"
+        or request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    )
+    return {
+        "httponly": True,
+        "secure": is_https,
+        "samesite": "none" if is_https else "lax",
+    }
+
+
+async def _find_user_by_email(collection, email: str):
+    """Find user by exact email first, then case-insensitive match."""
+    cleaned = email.strip()
+    user = await collection.find_one({"email": cleaned})
+    if not user and cleaned:
+        user = await collection.find_one(
+            {"email": {"$regex": f"^{re.escape(cleaned)}$", "$options": "i"}}
+        )
+    return user
+
+
 def hash_password(password: str) -> str:
     """Hash password using SHA-256."""
     return hashlib.sha256(password.encode()).hexdigest()
@@ -113,22 +139,19 @@ async def handle_successful_login(user: dict, response: Response, request: Reque
     await sessions_collection.insert_one(session_doc)
     
     # Set cookies
+    cookie_opts = _cookie_params(request)
     max_age = 30 * 24 * 60 * 60 if remember_me else 24 * 60 * 60
     response.set_cookie(
         key="qm_access",
         value=access_token,
-        httponly=True,
-        secure=True,
-        samesite="none",
-        max_age=15 * 60
+        max_age=15 * 60,
+        **cookie_opts,
     )
     response.set_cookie(
         key="qm_refresh",
         value=refresh_token,
-        httponly=True,
-        secure=True,
-        samesite="none",
-        max_age=max_age
+        max_age=max_age,
+        **cookie_opts,
     )
     
     # Log login activity
@@ -152,18 +175,19 @@ async def handle_successful_login(user: dict, response: Response, request: Reque
 async def register_user(user_data: UserCreate, request: Request, response: Response, background_tasks: BackgroundTasks):
     """Register a new user."""
     collection = get_users_collection()
-    
+    email = user_data.email.strip()
+
     # Check if user already exists
-    existing_user = await collection.find_one({"email": user_data.email})
+    existing_user = await _find_user_by_email(collection, email)
     if existing_user:
         raise HTTPException(status_code=400, detail="This email is already registered. Please log in instead.")
-    
+
     verification_token = secrets.token_urlsafe(32)
-    
+
     # Create new user
     user = {
         "full_name": user_data.full_name,
-        "email": user_data.email,
+        "email": email,
         "department": user_data.department,
         "institute": user_data.institute,
         "role": user_data.role or "user",
@@ -173,21 +197,22 @@ async def register_user(user_data: UserCreate, request: Request, response: Respo
         "member_since": datetime.utcnow().isoformat(),
         "created_at": datetime.utcnow().isoformat()
     }
-    
+
     result = await collection.insert_one(user)
     user["_id"] = result.inserted_id
- 
+
+    email_sent = True
     try:
-        await send_verification_email(user_data.email, user_data.full_name, verification_token)
-        logger.info("Verification email sent to %s", user_data.email)
+        await send_verification_email(email, user_data.full_name, verification_token)
+        logger.info("Verification email sent to %s", email)
     except Exception:
-        logger.exception("Failed to send verification email to %s", user_data.email)
+        logger.exception("Failed to send verification email to %s", email)
         email_sent = False
-        
+
     background_tasks.add_task(
         send_auth_email,
         event="signup",
-        to_email=user_data.email,
+        to_email=email,
         user=user
     )
 
@@ -244,7 +269,7 @@ async def forgot_password(request: ForgotPasswordRequest):
     email = request.email.strip()
     logger.info("Forgot-password requested for %s", email)
  
-    user = await collection.find_one({"email": email})
+    user = await _find_user_by_email(collection, email)
     if not user:
         logger.info("Forgot-password: no account for %s (returning generic success)", email)
         return {"message": "If that email is registered, a reset link has been sent."}
@@ -309,11 +334,20 @@ async def login_user(login_data: UserLogin, request: Request, response: Response
     """Login user and return user data."""
     collection = get_users_collection()
     
-    user = await collection.find_one({"email": login_data.email})
+    user = await _find_user_by_email(collection, login_data.email)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    stored_hash = user.get("password_hash")
+    if not stored_hash:
+        if "google" in user.get("auth_providers", []):
+            raise HTTPException(
+                status_code=401,
+                detail="This account uses Google Sign-In. Please click 'Continue with Google' or reset your password.",
+            )
+        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    if user["password_hash"] != hash_password(login_data.password):
+    if stored_hash != hash_password(login_data.password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
         
     ip_address = request.headers.get("X-Forwarded-For", request.client.host if request.client else "Unknown").split(",")[0].strip()
@@ -382,7 +416,7 @@ async def google_login(google_req: GoogleLoginRequest, request: Request, respons
             raise HTTPException(status_code=403, detail="Google email is not verified")
  
         collection = get_users_collection()
-        user = await collection.find_one({"email": email})
+        user = await _find_user_by_email(collection, email)
         
         google_id = idinfo.get("sub")
         full_name = idinfo.get("name", "")
@@ -449,31 +483,58 @@ async def get_me(current_user: dict = Depends(get_current_user)):
  
  
 @router.post("/logout")
-async def logout_user(request: Request, response: Response, current_user: dict = Depends(get_current_user)):
-    """Log out user (records the event)."""
-    sid = current_user.get("current_sid")
+async def logout_user(request: Request, response: Response):
+    """Log out user, revoking any active session and clearing auth cookies."""
+    from jose import jwt, JWTError
+    from app.auth import SECRET_KEY, ALGORITHM
+
+    user_id = None
+    sid = None
+
+    access_token = request.cookies.get("qm_access")
+    if access_token:
+        try:
+            payload = jwt.decode(access_token, SECRET_KEY, algorithms=[ALGORITHM])
+            user_id = payload.get("sub")
+            sid = payload.get("sid")
+        except JWTError:
+            pass
+
+    if not sid:
+        refresh_tok = request.cookies.get("qm_refresh")
+        if refresh_tok:
+            try:
+                payload = jwt.decode(refresh_tok, SECRET_KEY, algorithms=[ALGORITHM])
+                user_id = user_id or payload.get("sub")
+                sid = payload.get("jti")
+            except JWTError:
+                pass
+
     if sid:
         sessions_collection = get_sessions_collection()
         await sessions_collection.update_one({"jti": sid}, {"$set": {"revoked": True}})
-        
-    response.delete_cookie("qm_access", secure=True, httponly=True, samesite="none")
-    response.delete_cookie("qm_refresh", secure=True, httponly=True, samesite="none")
-    try:
-        activity_collection = get_activity_log_collection()
-        if activity_collection is not None:
-            ip_address = request.headers.get("X-Forwarded-For", request.client.host if request.client else "Unknown")
-            log_entry = {
-                "user_id": ObjectId(current_user["_id"]),
-                "action": "logout",
-                "title": "User Logout",
-                "details": f"Logged out from {ip_address}",
-                "ip_address": ip_address,
-                "timestamp": datetime.utcnow()
-            }
-            await activity_collection.insert_one(log_entry)
-    except Exception as e:
-        logger.error(f"Error logging logout: {e}")
-        
+
+    cookie_opts = _cookie_params(request)
+    response.delete_cookie("qm_access", **cookie_opts)
+    response.delete_cookie("qm_refresh", **cookie_opts)
+
+    if user_id:
+        try:
+            activity_collection = get_activity_log_collection()
+            if activity_collection is not None:
+                ip_address = request.headers.get("X-Forwarded-For", request.client.host if request.client else "Unknown")
+                log_entry = {
+                    "user_id": ObjectId(user_id),
+                    "action": "logout",
+                    "title": "User Logout",
+                    "details": f"Logged out from {ip_address}",
+                    "ip_address": ip_address,
+                    "timestamp": datetime.utcnow()
+                }
+                await activity_collection.insert_one(log_entry)
+        except Exception as e:
+            logger.error(f"Error logging logout: {e}")
+
     return {"message": "Logged out successfully"}
 
 @router.post("/refresh")
@@ -540,22 +601,19 @@ async def refresh_token(request: Request, response: Response):
     
     await sessions_collection.insert_one(new_session_doc)
     
+    cookie_opts = _cookie_params(request)
     max_age = 30 * 24 * 60 * 60 if new_session_doc["remember_me"] else 24 * 60 * 60
     response.set_cookie(
         key="qm_access",
         value=access_info["access_token"],
-        httponly=True,
-        secure=True,
-        samesite="none",
-        max_age=15 * 60
+        max_age=15 * 60,
+        **cookie_opts,
     )
     response.set_cookie(
         key="qm_refresh",
         value=new_refresh_token,
-        httponly=True,
-        secure=True,
-        samesite="none",
-        max_age=max_age
+        max_age=max_age,
+        **cookie_opts,
     )
     
     return {"authenticated": True}

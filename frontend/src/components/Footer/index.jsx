@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
-    <footer className="bg-[#0B0F19] text-[#8C8CA1] py-12 px-8 w-full mt-auto print:hidden border-t border-[#1C184B]">
+    <footer className="bg-[#0B0F19] text-[#8C8CA1] py-10 sm:py-12 px-5 sm:px-8 w-full mt-auto print:hidden border-t border-[#1C184B]">
       <div className="max-w-[1400px] mx-auto flex flex-wrap justify-between gap-10 lg:gap-16">
         
         {/* Workspace Column */}
@@ -30,7 +30,7 @@ const Footer = () => {
         </div>
 
         {/* Supported by Column */}
-        <div className="flex flex-col gap-4 min-w-[280px] lg:border-l lg:border-[#1C184B] lg:pl-10">
+        <div className="flex flex-col gap-4 w-full sm:w-auto sm:min-w-[280px] lg:border-l lg:border-[#1C184B] lg:pl-10">
           <h4 className="text-white font-semibold mb-2">Supported by</h4>
           
           <div className="flex items-center gap-4">

@@ -31,13 +31,14 @@ const Header = () => {
   useEffect(() => {
     const loadNotifs = async () => {
       try {
-        const data = await api.fetchNotifications();
+        const data = await api.fetchNotifications({ skipAuthRedirect: true });
         setNotifications(data);
       } catch (err) {
         console.error("Failed to load notifications", err);
       }
     };
-    if (getStoredUser()) {
+    const storedUser = getStoredUser();
+    if (storedUser?._id || storedUser?.email) {
       loadNotifs();
     }
   }, []);
@@ -90,7 +91,7 @@ const Header = () => {
   }, []);
 
   return (
-    <header className="bg-transparent px-8 py-5 flex items-center justify-between sticky top-0 z-40 mb-2">
+    <header className="bg-transparent pl-16 pr-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between sticky top-0 z-40 mb-2">
       {/* Search Bar Removed */}
       <div className="flex-1 max-w-lg">
       </div>
@@ -113,7 +114,7 @@ const Header = () => {
           
           {/* Notifications Dropdown */}
           {isNotifOpen && (
-            <div className="absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+            <div className="absolute right-0 mt-3 w-[min(20rem,calc(100vw-2rem))] bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
               <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="text-[14px] font-bold text-slate-800">Notifications</h3>
                 {unreadCount > 0 && (
@@ -197,7 +198,7 @@ const Header = () => {
 
           {/* Dropdown Menu */}
           {isDropdownOpen && (
-            <div className="absolute right-0 mt-3 w-64 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+            <div className="absolute right-0 mt-3 w-[min(16rem,calc(100vw-2rem))] bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
               {/* User Info */}
               <div className="px-4 py-3 border-b border-slate-100">
                 <p className="text-[14px] font-semibold text-slate-800 truncate">{displayName}</p>
