@@ -869,18 +869,18 @@ const Home = () => {
 
             <div className="team-grid">
               <TeamCard
-                name="Khushboo Chaudhary"
-                role="Full-stack developer"
-                subtitle="NIT Surat"
-                bio="Built the platform end to end: the React interface, FastAPI services, secure authentication, and the Bayesian optimization workflow behind every experiment."
-                img="/team-khushboo.jpg"
-              />
-              <TeamCard
                 name="Raj Singh"
                 role="Research scholar and mentor"
                 subtitle="IIT Bombay"
                 bio="PhD scholar in computational chemistry. Mentored the team and guided the Gaussian Process optimization science behind the platform."
                 img="/team-raj.jpg"
+              />
+              <TeamCard
+                name="Khushboo Chaudhary"
+                role="Full-stack developer"
+                subtitle="NIT Surat"
+                bio="Built the platform end to end: the React interface, FastAPI services, secure authentication, and the Bayesian optimization workflow behind every experiment."
+                img="/team-khushboo.jpg"
               />
             </div>
           </div>
