@@ -413,9 +413,8 @@ const STYLES = `
 
   .team-card-media {
     width: 100%;
-    aspect-ratio: 16 / 11;
+    padding: 22px 18px 18px;
     background: #efecfb;
-    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -666,10 +665,14 @@ const TeamCard = ({ name, role, subtitle, bio, img }) => {
             loading="lazy"
             onError={() => setImgFailed(true)}
             style={{
-              width: '100%',
-              height: '100%',
+              width: 118,
+              height: 118,
+              borderRadius: '50%',
               objectFit: 'cover',
               objectPosition: 'center top',
+              background: '#ffffff',
+              border: '3px solid #ffffff',
+              boxShadow: '0 6px 18px rgba(93, 62, 188, 0.14)',
               display: 'block',
             }}
           />
