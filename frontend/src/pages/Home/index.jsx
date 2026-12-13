@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   FlaskConical,
-  Zap,
-  ShieldCheck,
+  Target,
+  BarChart3,
+  Cpu,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { logout } from '../../utils/auth';
@@ -16,7 +17,7 @@ const STYLES = `
     min-height: 100vh;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     background: #ffffff;
-    color: #0b0d2c;
+    color: #0D0B2E;
     overflow-x: hidden;
     position: relative;
   }
@@ -67,8 +68,8 @@ const STYLES = `
   }
 
   .home-nav-link:hover {
-    background: #f1edff;
-    color: #4c1d95;
+    background: #efecfb;
+    color: #5D3EBC;
   }
 
   .home-nav-logout {
@@ -87,14 +88,14 @@ const STYLES = `
     color: #ffffff;
     text-decoration: none;
     border-radius: 999px;
-    background: linear-gradient(135deg, #4b21b6 0%, #31108e 100%);
-    box-shadow: 0 6px 18px rgba(76, 29, 149, 0.22);
+    background: linear-gradient(135deg, #6D5EF5 0%, #5D3EBC 100%);
+    box-shadow: 0 6px 18px rgba(93, 62, 188, 0.25);
     transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
   }
 
   .home-nav-signup:hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 22px rgba(76, 29, 149, 0.30);
+    box-shadow: 0 8px 22px rgba(93, 62, 188, 0.34);
     opacity: 0.95;
   }
 
@@ -104,18 +105,18 @@ const STYLES = `
     gap: 10px;
     padding: 13px 28px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #4318b8 0%, #31108e 100%);
+    background: linear-gradient(135deg, #6D5EF5 0%, #5D3EBC 100%);
     color: #ffffff;
     font-size: 14.5px;
     font-weight: 600;
     text-decoration: none;
-    box-shadow: 0 10px 24px rgba(67, 24, 184, 0.26);
+    box-shadow: 0 10px 24px rgba(93, 62, 188, 0.28);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
   .cta-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 30px rgba(67, 24, 184, 0.34);
+    box-shadow: 0 14px 30px rgba(93, 62, 188, 0.36);
   }
 
   /* Soft organic background accents */
@@ -125,13 +126,13 @@ const STYLES = `
   }
 
   .hero-inner {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 54px 40px 56px;
+    padding: 48px clamp(20px, 3vw, 40px) 52px;
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     align-items: center;
-    gap: 32px;
+    gap: 24px;
     position: relative;
     z-index: 1;
   }
@@ -143,7 +144,7 @@ const STYLES = `
     width: 560px;
     height: 360px;
     border-radius: 50%;
-    background: radial-gradient(ellipse at center, rgba(214, 206, 255, 0.55) 0%, rgba(235, 231, 255, 0.32) 60%, transparent 100%);
+    background: radial-gradient(ellipse at center, rgba(109, 94, 245, 0.16) 0%, rgba(93, 62, 188, 0.08) 60%, transparent 100%);
     transform: rotate(-18deg);
     pointer-events: none;
     z-index: 0;
@@ -155,8 +156,8 @@ const STYLES = `
     gap: 7px;
     padding: 6px 14px;
     border-radius: 999px;
-    background: #f2edff;
-    color: #4c1d95;
+    background: #efecfb;
+    color: #5D3EBC;
     font-size: 12.5px;
     font-weight: 600;
     margin-bottom: 22px;
@@ -164,15 +165,15 @@ const STYLES = `
 
   .hero-heading {
     margin: 0 0 18px;
-    font-size: clamp(32px, 4.3vw, 48px);
+    font-size: clamp(32px, 4vw, 46px);
     font-weight: 800;
     line-height: 1.09;
     letter-spacing: -0.032em;
-    color: #0b0d2c;
+    color: #0D0B2E;
   }
 
   .hero-heading-accent {
-    color: #4b21b6;
+    color: #5D3EBC;
     display: block;
   }
 
@@ -189,35 +190,37 @@ const STYLES = `
     display: flex;
     justify-content: center;
     align-items: center;
+    min-width: 0;
   }
 
   .hero-atom-box {
-    width: 340px;
+    width: min(320px, 100%);
     max-width: 100%;
     aspect-ratio: 1 / 1;
   }
 
   /* Features row */
   .features-section {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 18px 40px 64px;
+    padding: 16px clamp(20px, 3vw, 40px) 60px;
   }
 
   .features-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     border-top: 1px solid #f1f2f7;
-    padding-top: 30px;
+    padding-top: 28px;
   }
 
   .feature-item {
     display: flex;
     align-items: flex-start;
-    gap: 16px;
-    padding: 6px 28px;
+    gap: 14px;
+    padding: 6px 20px;
     border-right: 1px solid #ebedf5;
+    min-width: 0;
   }
 
   .feature-item:first-child {
@@ -233,8 +236,8 @@ const STYLES = `
     width: 46px;
     height: 46px;
     border-radius: 12px;
-    background: #f2edff;
-    color: #4b21b6;
+    background: #efecfb;
+    color: #5D3EBC;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -243,9 +246,9 @@ const STYLES = `
 
   .feature-title {
     margin: 0 0 5px;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
-    color: #0b0d2c;
+    color: #0D0B2E;
     letter-spacing: -0.01em;
   }
 
@@ -269,19 +272,19 @@ const STYLES = `
     width: 390px;
     height: 360px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(226, 220, 255, 0.55) 0%, rgba(240, 237, 255, 0.25) 65%, transparent 100%);
+    background: radial-gradient(circle, rgba(109, 94, 245, 0.14) 0%, rgba(93, 62, 188, 0.06) 65%, transparent 100%);
     pointer-events: none;
     z-index: 0;
   }
 
   .lab-inner {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 36px 40px 76px;
+    padding: 32px clamp(20px, 3vw, 40px) 72px;
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     align-items: center;
-    gap: 48px;
+    gap: clamp(24px, 4vw, 48px);
     position: relative;
     z-index: 1;
   }
@@ -291,8 +294,8 @@ const STYLES = `
     aspect-ratio: 16 / 10;
     border-radius: 20px;
     overflow: hidden;
-    background: linear-gradient(135deg, #f2edff 0%, #e0f2fe 100%);
-    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+    background: linear-gradient(135deg, #efecfb 0%, #e0e7ff 100%);
+    box-shadow: 0 18px 42px rgba(13, 11, 46, 0.08);
     border: 1px solid rgba(226, 232, 240, 0.7);
   }
 
@@ -302,7 +305,7 @@ const STYLES = `
     font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: #4b21b6;
+    color: #5D3EBC;
   }
 
   .lab-heading {
@@ -311,11 +314,11 @@ const STYLES = `
     font-weight: 800;
     letter-spacing: -0.025em;
     line-height: 1.2;
-    color: #0b0d2c;
+    color: #0D0B2E;
   }
 
   .accent-text {
-    color: #4b21b6;
+    color: #5D3EBC;
   }
 
   .lab-sub {
@@ -339,7 +342,7 @@ const STYLES = `
     gap: 6px;
     font-size: 14px;
     font-weight: 700;
-    color: #4b21b6;
+    color: #5D3EBC;
   }
 
   /* Development Team section */
@@ -355,19 +358,19 @@ const STYLES = `
     width: 340px;
     height: 300px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(226, 220, 255, 0.52) 0%, rgba(240, 237, 255, 0.2) 70%, transparent 100%);
+    background: radial-gradient(circle, rgba(109, 94, 245, 0.14) 0%, rgba(93, 62, 188, 0.05) 70%, transparent 100%);
     pointer-events: none;
     z-index: 0;
   }
 
   .team-inner {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 20px 40px 84px;
+    padding: 16px clamp(20px, 3vw, 40px) 80px;
     display: grid;
     grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
     align-items: center;
-    gap: 44px;
+    gap: clamp(24px, 4vw, 44px);
     position: relative;
     z-index: 1;
   }
@@ -378,7 +381,7 @@ const STYLES = `
     font-weight: 800;
     letter-spacing: -0.028em;
     line-height: 1.15;
-    color: #0b0d2c;
+    color: #0D0B2E;
   }
 
   .team-sub {
@@ -405,13 +408,13 @@ const STYLES = `
 
   .team-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 14px 34px rgba(75, 33, 182, 0.10);
+    box-shadow: 0 14px 34px rgba(93, 62, 188, 0.12);
   }
 
   .team-card-media {
     width: 100%;
     aspect-ratio: 16 / 11;
-    background: #ebe7ff;
+    background: #efecfb;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -424,18 +427,45 @@ const STYLES = `
   }
 
   .team-name {
-    margin: 0 0 3px;
-    font-size: 15.5px;
+    margin: 0 0 6px;
+    font-size: 16px;
     font-weight: 700;
-    color: #0b0d2c;
+    color: #0D0B2E;
     letter-spacing: -0.01em;
   }
 
   .team-role {
-    margin: 0;
-    font-size: 13px;
+    display: inline-block;
+    margin: 0 0 10px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #efecfb;
+    font-size: 11.5px;
     font-weight: 600;
-    color: #4b21b6;
+    color: #5D3EBC;
+  }
+
+  .team-bio {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #64748b;
+  }
+
+  .team-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .team-tag {
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #f4f5fa;
+    border: 1px solid #e6e8f2;
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
   }
 
   /* Responsive breakpoints */
@@ -552,18 +582,18 @@ const AtomIllustration = () => (
   >
     <defs>
       <radialGradient id="nucleus3d" cx="35%" cy="30%" r="68%">
-        <stop offset="0%" stopColor="#d8b4fe" />
-        <stop offset="28%" stopColor="#8b5cf6" />
-        <stop offset="68%" stopColor="#4c1d95" />
-        <stop offset="100%" stopColor="#2e1065" />
+        <stop offset="0%" stopColor="#c4b5fd" />
+        <stop offset="30%" stopColor="#6D5EF5" />
+        <stop offset="70%" stopColor="#5D3EBC" />
+        <stop offset="100%" stopColor="#0D0B2E" />
       </radialGradient>
       <radialGradient id="electron3d" cx="35%" cy="30%" r="65%">
-        <stop offset="0%" stopColor="#e9d5ff" />
-        <stop offset="40%" stopColor="#7c3aed" />
-        <stop offset="100%" stopColor="#3b0764" />
+        <stop offset="0%" stopColor="#ddd6fe" />
+        <stop offset="42%" stopColor="#6D5EF5" />
+        <stop offset="100%" stopColor="#2e1a6b" />
       </radialGradient>
       <linearGradient id="ringStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#c4b5fd" />
+        <stop offset="0%" stopColor="#a5b4fc" />
         <stop offset="50%" stopColor="#e2e8f0" />
         <stop offset="100%" stopColor="#94a3b8" />
       </linearGradient>
@@ -575,8 +605,8 @@ const AtomIllustration = () => (
       cy="180"
       rx="132"
       ry="58"
-      fill="#ede9fe"
-      opacity="0.35"
+      fill="#efecfb"
+      opacity="0.55"
       transform="rotate(-24 180 180)"
     />
 
@@ -616,7 +646,7 @@ const AtomIllustration = () => (
 );
 
 /* ─── Team Portrait Card ────────────────────────────────────── */
-const TeamCard = ({ name, role, img }) => {
+const TeamCard = ({ name, role, bio, tags, img }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const initial = name ? name.charAt(0).toUpperCase() : '?';
 
@@ -628,8 +658,8 @@ const TeamCard = ({ name, role, img }) => {
             width: 72,
             height: 72,
             borderRadius: '50%',
-            background: '#d8d0ff',
-            color: '#4b21b6',
+            background: '#ddd6fe',
+            color: '#5D3EBC',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -656,7 +686,15 @@ const TeamCard = ({ name, role, img }) => {
       </div>
       <div className="team-card-body">
         <h4 className="team-name">{name}</h4>
-        <p className="team-role">{role}</p>
+        <span className="team-role">{role}</span>
+        {bio && <p className="team-bio">{bio}</p>}
+        {tags && tags.length > 0 && (
+          <div className="team-tags">
+            {tags.map((tag) => (
+              <span key={tag} className="team-tag">{tag}</span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -697,7 +735,7 @@ const Home = () => {
                     padding: '8px 14px',
                     fontSize: 14,
                     fontWeight: 600,
-                    color: '#0b0d2c',
+                    color: '#0D0B2E',
                   }}
                 >
                   Welcome, {user.username || user.full_name || user.email || 'User'}
@@ -766,19 +804,19 @@ const Home = () => {
           <div className="features-row">
             {[
               {
-                icon: <FlaskConical size={20} strokeWidth={2} />,
-                title: 'Smarter Experiments',
-                desc: 'AI suggests the most informative experiments.',
+                icon: <Target size={20} strokeWidth={2} />,
+                title: 'Fewer Experiments',
+                desc: 'Find optimal conditions faster.',
               },
               {
-                icon: <Zap size={20} strokeWidth={2} />,
-                title: 'Faster Discoveries',
-                desc: 'Active learning accelerates your research.',
+                icon: <BarChart3 size={20} strokeWidth={2} />,
+                title: 'Better Materials',
+                desc: 'Lower PL FWHM for WS₂.',
               },
               {
-                icon: <ShieldCheck size={20} strokeWidth={2} />,
-                title: 'Reliable Insights',
-                desc: 'Uncertainty quantification you can trust.',
+                icon: <Cpu size={20} strokeWidth={2} />,
+                title: 'AI-Powered',
+                desc: 'Gaussian Process & Bayesian Optimization.',
               },
             ].map(({ icon, title, desc }) => (
               <div key={title} className="feature-item">
@@ -836,18 +874,24 @@ const Home = () => {
                 Meet the
                 <span className="hero-heading-accent">Development Team</span>
               </h2>
-              <p className="team-sub">The people building the platform.</p>
+              <p className="team-sub">
+                The people building the Quantum Materials AI platform.
+              </p>
             </div>
 
             <div className="team-grid">
               <TeamCard
                 name="Khushboo Chaudhary"
                 role="Full-Stack Developer"
+                bio="Platform architecture, API development, and AI/ML integration."
+                tags={['React', 'FastAPI', 'Python', 'ML']}
                 img="/team-khushboo.jpg"
               />
               <TeamCard
                 name="Raj Singh"
                 role="Full-Stack Developer"
+                bio="Backend development and optimization workflows with Gaussian Process models."
+                tags={['Python', 'FastAPI', 'MongoDB', 'GP']}
                 img="/team-raj.jpg"
               />
             </div>
