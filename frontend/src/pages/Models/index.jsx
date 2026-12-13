@@ -107,7 +107,7 @@ const Models = () => {
         </div>
 
         {/* Right: Stats Grid */}
-        <div className="lg:w-[45%] grid grid-cols-3 gap-4">
+        <div className="lg:w-[45%] grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-slate-100 p-4">
             <div className="w-8 h-8 rounded-lg bg-[#F4F0FF] flex items-center justify-center text-[#4C3BDE] mb-3">
               <TrendingUp className="w-4 h-4" />
