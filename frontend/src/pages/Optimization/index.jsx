@@ -798,7 +798,7 @@ const Optimization = () => {
             {/* LEFT: KPI Summary */}
             <div>
               <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wide mb-4">Campaign Summary</h4>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
                   <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Initial Best FWHM</p>
                   <p className="text-2xl font-bold text-slate-700">{initialBestFWHM?.toFixed(1) || '--'} meV</p>

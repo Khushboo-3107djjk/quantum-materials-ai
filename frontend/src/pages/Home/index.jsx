@@ -259,13 +259,13 @@ const STYLES = `
     color: #64748b;
   }
 
-  /* Research lab section */
-  .lab-section {
+  /* Research Guide section */
+  .guide-section {
     position: relative;
     overflow: hidden;
   }
 
-  .lab-blob {
+  .guide-blob {
     position: absolute;
     left: -130px;
     top: 10px;
@@ -277,26 +277,37 @@ const STYLES = `
     z-index: 0;
   }
 
-  .lab-inner {
+  .guide-inner {
     max-width: 1080px;
     margin: 0 auto;
-    padding: 32px clamp(20px, 3vw, 40px) 72px;
+    padding: 36px clamp(20px, 3vw, 40px) 52px;
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: 300px minmax(0, 1fr);
     align-items: center;
     gap: clamp(24px, 4vw, 48px);
     position: relative;
     z-index: 1;
   }
 
-  .lab-photo-wrap {
+  .guide-photo-wrap {
     width: 100%;
-    aspect-ratio: 16 / 10;
-    border-radius: 20px;
+    aspect-ratio: 4 / 4.4;
+    border-radius: 22px;
     overflow: hidden;
-    background: linear-gradient(135deg, #efecfb 0%, #e0e7ff 100%);
+    background: linear-gradient(145deg, #f5f3ff 0%, #ffffff 100%);
     box-shadow: 0 18px 42px rgba(13, 11, 46, 0.08);
-    border: 1px solid rgba(226, 232, 240, 0.7);
+    border: 1px solid rgba(93, 62, 188, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .guide-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
   }
 
   .eyebrow {
@@ -308,12 +319,12 @@ const STYLES = `
     color: #5D3EBC;
   }
 
-  .lab-heading {
-    margin: 0 0 12px;
-    font-size: clamp(24px, 2.8vw, 31px);
+  .guide-heading {
+    margin: 0 0 10px;
+    font-size: clamp(25px, 3vw, 34px);
     font-weight: 800;
     letter-spacing: -0.025em;
-    line-height: 1.2;
+    line-height: 1.18;
     color: #0D0B2E;
   }
 
@@ -321,28 +332,32 @@ const STYLES = `
     color: #5D3EBC;
   }
 
-  .lab-sub {
+  .guide-sub {
     margin: 0 0 14px;
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 600;
     color: #1e293b;
     line-height: 1.5;
   }
 
-  .lab-desc {
-    margin: 0 0 22px;
-    font-size: 14px;
+  .guide-desc {
+    margin: 0;
+    max-width: 600px;
+    font-size: 14.5px;
     line-height: 1.65;
     color: #64748b;
   }
 
-  .partner-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #5D3EBC;
+  .section-divider {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 3vw, 40px);
+  }
+
+  .section-divider-line {
+    border: none;
+    border-top: 1px solid #eef0f7;
+    margin: 0;
   }
 
   /* Development Team section */
@@ -366,17 +381,17 @@ const STYLES = `
   .team-inner {
     max-width: 1080px;
     margin: 0 auto;
-    padding: 16px clamp(20px, 3vw, 40px) 80px;
-    display: grid;
-    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
-    align-items: center;
-    gap: clamp(24px, 4vw, 44px);
+    padding: 44px clamp(20px, 3vw, 40px) 84px;
     position: relative;
     z-index: 1;
   }
 
+  .team-header {
+    margin-bottom: 28px;
+  }
+
   .team-heading {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font-size: clamp(26px, 3vw, 34px);
     font-weight: 800;
     letter-spacing: -0.028em;
@@ -394,67 +409,78 @@ const STYLES = `
   .team-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 24px;
   }
 
   .team-card {
     background: #ffffff;
     border: 1px solid #eef0f7;
-    border-radius: 18px;
+    border-radius: 20px;
     overflow: hidden;
-    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.045);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
     transition: transform 0.22s ease, box-shadow 0.22s ease;
+    display: flex;
+    flex-direction: column;
   }
 
   .team-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 14px 34px rgba(93, 62, 188, 0.12);
+    box-shadow: 0 16px 38px rgba(93, 62, 188, 0.13);
   }
 
   .team-card-media {
     width: 100%;
-    padding: 22px 18px 18px;
+    height: 290px;
     background: #efecfb;
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+  }
+
+  .team-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
   }
 
   .team-card-body {
-    padding: 16px 18px 18px;
+    padding: 20px 22px 22px;
     text-align: left;
   }
 
   .team-name {
-    margin: 0 0 6px;
-    font-size: 16px;
+    margin: 0 0 8px;
+    font-size: 18px;
     font-weight: 700;
     color: #0D0B2E;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   .team-role {
     display: inline-block;
-    margin: 0 0 8px;
-    padding: 3px 10px;
+    margin: 0 0 10px;
+    padding: 4px 12px;
     border-radius: 999px;
     background: #efecfb;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     color: #5D3EBC;
   }
 
   .team-subtitle {
     margin: 0 0 8px;
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 600;
     color: #334155;
   }
 
   .team-bio {
     margin: 0;
-    font-size: 12.5px;
-    line-height: 1.55;
+    font-size: 13.5px;
+    line-height: 1.6;
     color: #64748b;
   }
 
@@ -502,15 +528,42 @@ const STYLES = `
       border-bottom: none;
       padding-bottom: 0;
     }
-    .lab-inner {
-      grid-template-columns: 1fr;
-      padding: 24px 24px 56px;
-      gap: 28px;
+    .guide-inner {
+      grid-template-columns: 240px minmax(0, 1fr);
+      padding: 28px 24px 44px;
+      gap: 24px;
     }
     .team-inner {
+      padding: 36px 24px 64px;
+    }
+    .team-card-media {
+      height: 240px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .guide-inner {
       grid-template-columns: 1fr;
-      padding: 12px 24px 64px;
-      gap: 28px;
+      text-align: center;
+      justify-items: center;
+      padding: 24px 18px 40px;
+      gap: 22px;
+    }
+    .guide-photo-wrap {
+      max-width: 270px;
+    }
+    .guide-desc {
+      margin: 0 auto;
+    }
+    .team-inner {
+      padding: 32px 18px 54px;
+    }
+    .team-grid {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .team-card-media {
+      height: 260px;
     }
   }
 
@@ -540,7 +593,7 @@ const STYLES = `
       padding: 28px 18px 30px;
     }
     .hero-atom-box {
-      width: 205px;
+      width: min(210px, 64vw);
     }
     .cta-primary {
       padding: 12px 24px;
@@ -549,15 +602,11 @@ const STYLES = `
     .features-section {
       padding: 8px 18px 40px;
     }
-    .lab-inner {
-      padding: 20px 18px 46px;
+    .team-card-media {
+      height: 240px;
     }
-    .team-inner {
-      padding: 8px 18px 54px;
-    }
-    .team-grid {
-      grid-template-columns: 1fr;
-      gap: 16px;
+    .team-card-body {
+      padding: 16px 18px 18px;
     }
   }
 `;
@@ -645,15 +694,15 @@ const TeamCard = ({ name, role, subtitle, bio, img }) => {
       <div className="team-card-media">
         {imgFailed ? (
           <div style={{
-            width: 72,
-            height: 72,
+            width: 88,
+            height: 88,
             borderRadius: '50%',
             background: '#ddd6fe',
             color: '#5D3EBC',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 28,
+            fontSize: 32,
             fontWeight: 700,
           }}>
             {initial}
@@ -664,17 +713,7 @@ const TeamCard = ({ name, role, subtitle, bio, img }) => {
             alt={name}
             loading="lazy"
             onError={() => setImgFailed(true)}
-            style={{
-              width: 118,
-              height: 118,
-              borderRadius: '50%',
-              objectFit: 'cover',
-              objectPosition: 'center top',
-              background: '#ffffff',
-              border: '3px solid #ffffff',
-              boxShadow: '0 6px 18px rgba(93, 62, 188, 0.14)',
-              display: 'block',
-            }}
+            className="team-card-img"
           />
         )}
       </div>
@@ -818,69 +857,65 @@ const Home = () => {
           </div>
         </section>
 
-        {/* ── RESEARCH LABORATORY ────────────────────────── */}
-        <section className="lab-section">
-          <div className="lab-blob" aria-hidden="true" />
-          <div className="lab-inner">
-            <div className="lab-photo-wrap">
+        {/* ── RESEARCH GUIDE ─────────────────────────────── */}
+        <section className="guide-section">
+          <div className="guide-blob" aria-hidden="true" />
+          <div className="guide-inner">
+            <div className="guide-photo-wrap">
               <img
-                src="/research-lab.jpg"
-                alt="Gopalan Rajaraman Lab"
+                src="/prof-rajaraman.png"
+                alt="Prof. Gopalan Rajaraman"
                 loading="lazy"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                className="guide-photo"
                 onError={(e) => { e.target.style.display = 'none'; }}
               />
             </div>
 
             <div>
-              <p className="eyebrow">Research Laboratory</p>
-              <h2 className="lab-heading">
-                Gopalan <span className="accent-text">Rajaraman</span> Lab
+              <p className="eyebrow">Research Guide</p>
+              <h2 className="guide-heading">
+                Prof. Gopalan <span className="accent-text">Rajaraman</span>
               </h2>
-              <p className="lab-sub">
-                Department of Chemistry, Indian Institute of Technology Bombay
+              <p className="guide-sub">
+                Department of Chemistry, IIT Bombay
               </p>
-              <p className="lab-desc">
-                Leading computational and experimental materials synthesis research,
-                driving high-throughput discovery and quantum-mechanical modeling.
+              <p className="guide-desc">
+                Leads the Molecular Modelling Group, applying computational tools to open-shell
+                systems, molecular magnetism, materials chemistry and catalysis.
               </p>
-              <span className="partner-link">
-                <span>Research Partner</span>
-                <ArrowRight size={15} strokeWidth={2.4} />
-              </span>
             </div>
           </div>
         </section>
+
+        <div className="section-divider" aria-hidden="true">
+          <hr className="section-divider-line" />
+        </div>
 
         {/* ── DEVELOPMENT TEAM ───────────────────────────── */}
         <section className="team-section">
           <div className="team-blob" aria-hidden="true" />
           <div className="team-inner">
-            <div>
+            <div className="team-header">
               <p className="eyebrow">Our Team</p>
               <h2 className="team-heading">
-                Meet the
-                <span className="hero-heading-accent">Development Team</span>
+                Meet the <span className="accent-text">development team</span>
               </h2>
-              <p className="team-sub">
-                The people building the Quantum Materials AI platform.
-              </p>
             </div>
 
             <div className="team-grid">
               <TeamCard
-                name="Raj Singh"
-                role="Research scholar and mentor"
-                subtitle="IIT Bombay"
-                bio="PhD scholar in computational chemistry. Mentored the team and guided the Gaussian Process optimization science behind the platform."
-                img="/team-raj.jpg"
-              />
-              <TeamCard
                 name="Khushboo Chaudhary"
                 role="Full-stack developer"
                 subtitle="NIT Surat"
-                bio="Built the platform end to end: the React interface, FastAPI services, secure authentication, and the Bayesian optimization workflow behind every experiment."
+                bio="Built the platform end to end, from the React interface and FastAPI services to the Bayesian optimization workflow."
                 img="/team-khushboo.jpg"
+              />
+              <TeamCard
+                name="Raj Singh"
+                role="Research scholar and mentor"
+                subtitle="IIT Bombay"
+                bio="PhD scholar in computational chemistry who mentored the team and guided the science behind the optimization engine."
+                img="/team-raj.jpg"
               />
             </div>
           </div>
