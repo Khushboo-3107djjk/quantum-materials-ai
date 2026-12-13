@@ -441,8 +441,9 @@ const STYLES = `
     width: 210px;
     height: 210px;
     border-radius: 50%;
-    object-fit: cover;
-    object-position: center;
+    object-fit: contain;
+    object-position: center bottom;
+    padding: 12px 10px 0;
     background: #ffffff;
     border: 4px solid #ffffff;
     box-shadow: 0 10px 28px rgba(93, 62, 188, 0.16);
@@ -913,18 +914,18 @@ const Home = () => {
 
             <div className="team-grid">
               <TeamCard
-                name="Khushboo Chaudhary"
-                role="Full-stack developer"
-                subtitle="NIT Surat"
-                bio="Built the platform end to end, from the React interface and FastAPI services to the Bayesian optimization workflow."
-                img="/team-khushboo.jpg"
-              />
-              <TeamCard
                 name="Raj Singh"
                 role="Research scholar and mentor"
                 subtitle="IIT Bombay"
                 bio="PhD scholar in computational chemistry who mentored the team and guided the science behind the optimization engine."
                 img="/team-raj.jpg"
+              />
+              <TeamCard
+                name="Khushboo Chaudhary"
+                role="Full-stack developer"
+                subtitle="NIT Surat"
+                bio="Built the platform end to end, from the React interface and FastAPI services to the Bayesian optimization workflow."
+                img="/team-khushboo.jpg"
               />
             </div>
           </div>
