@@ -114,7 +114,7 @@ const Header = () => {
           
           {/* Notifications Dropdown */}
           {isNotifOpen && (
-            <div className="absolute right-0 mt-3 w-[min(20rem,calc(100vw-2rem))] bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+            <div className="fixed left-4 right-4 top-16 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-80 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
               <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="text-[14px] font-bold text-slate-800">Notifications</h3>
                 {unreadCount > 0 && (
@@ -156,7 +156,7 @@ const Header = () => {
           </button>
           
           {isHelpOpen && (
-            <div className="absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+            <div className="fixed left-4 right-4 top-16 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-56 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
               <a href="/docs" className="flex items-center space-x-3 px-4 py-2 text-[14px] text-slate-600 font-medium hover:bg-slate-50 hover:text-[#6D5EF5] transition-colors">
                 <FileText className="w-4 h-4 text-slate-400" />
                 <span>Documentation</span>
@@ -198,7 +198,7 @@ const Header = () => {
 
           {/* Dropdown Menu */}
           {isDropdownOpen && (
-            <div className="absolute right-0 mt-3 w-[min(16rem,calc(100vw-2rem))] bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+            <div className="fixed left-4 right-4 top-16 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-64 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100 py-2 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 z-50">
               {/* User Info */}
               <div className="px-4 py-3 border-b border-slate-100">
                 <p className="text-[14px] font-semibold text-slate-800 truncate">{displayName}</p>
